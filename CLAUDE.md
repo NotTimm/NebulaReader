@@ -109,7 +109,7 @@ decides whether and how to submit. Research and debugging help is fine.
 ## Where things stand
 
 Keep this short and current; it is the handoff between sessions (cloud or
-the owner's laptop). Last updated 2026-11-19.
+the owner's laptop). Last updated 2026-12-11.
 
 - Released: 0.1.7 (2026-10-19): in-app updates (`src/updater.rs`) for the
   Windows installer, Windows zip and Mac app, and minisign signatures on
@@ -179,6 +179,18 @@ the owner's laptop). Last updated 2026-11-19.
   books) or its header button; `App::fit_width`, never saved. The viewer
   eases in/out (160 ms), the wheel scrolls instead of zooming, new pages
   start at the top. Seen working in Xvfb; untried on real machines.
+- Unreleased since 0.2.3 (2026-12-11): the series page is one scrolling
+  page (cover, details, then chapters) wrapped in `gestures` for touchpad
+  momentum; semibold labels (`labelled`), More/Less (`excerpt`),
+  `split_notes` (AniList's "(Source: …)"), `comicvine::tidy_summary`, and
+  the match controls behind "Wrong match?". Not yet seen in the running
+  app. `context_drawer()` must always return the drawer: libcosmic asks
+  for it while it slides shut and draws nothing for a disabled one. The
+  drawer over the page is opaque on purpose (upstream too): the compositor
+  blurs only what's behind the window, not our own page under the drawer.
+  All crates updated; Flatpak runtime 26.08, Windows runner 2025. Kept on
+  purpose: ubuntu-24.04 (glibc the .deb/AppImage need) and macos-15
+  (Homebrew's libarchive is built for the runner's macOS).
 - Released 0.2.2 (2026-11-19), the regular release of the four 0.2.2
   betas (Fandom, Library menu, Fit to Width fixes, Direct3D 12, Mica/
   Acrylic) on libcosmic fork `7ccf847` (0 upstream commits missing).
@@ -598,8 +610,9 @@ the owner's laptop). Last updated 2026-11-19.
   ComicVine; checked against api.github.com. Unreleased. `cargo audit`
   leftovers are all from libcosmic/iced (lru via cryoglyph, memmap2 via
   xkbcommon, and unmaintained notices) or unbuilt (quick-xml 0.39).
-- libcosmic: fork pinned at `7ccf847` (patches 1–19, see Cargo.toml),
-  merged with upstream through `be7937d` (2026-11-19; iced at 115018bf); 0.1.2 was built from
+- libcosmic: fork pinned at `e00716e` (patches 1–20 without 10, see
+  Cargo.toml), merged with upstream through `b713738b` (2026-12-11; iced at
+  911a6de5); 0.1.2 was built from
   tag `nebula-0.1.2`.
 - Decisions: Continue Reading shows one card per series (the most recently
   touched chapter); a per-chapter shelf would be an option, not default.
