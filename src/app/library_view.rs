@@ -27,6 +27,54 @@ pub(super) struct LibraryLayout {
 const CARD_W: f32 = THUMB_W as f32 / 2.0;
 const CARD_H: f32 = THUMB_H as f32 / 2.0;
 
+/// "Story & Art: Hajime Isayama", the label a little heavier than the rest.
+fn labelled<'a>(label: &str, value: &str) -> Element<'a, Message> {
+    use cosmic::iced::widget::{rich_text, span};
+    let spans: Vec<cosmic::iced::advanced::text::Span<'a, (), cosmic::iced::Font>> = vec![
+        span(format!("{label}: ")).font(cosmic::font::semibold()),
+        span(value.to_string()).font(cosmic::font::default()),
+    ];
+    rich_text(spans).size(14.0).width(Length::Fill).into()
+}
+
+/// Splits what AniList puts after a description, "(Source: Kodansha USA)
+/// Note: Includes two extra chapters.", off it: the description, and the
+/// rest for a smaller line below.
+fn split_notes(text: &str) -> (String, String) {
+    let Some(start) = text.rfind("(Source:") else {
+        return (text.to_string(), String::new());
+    };
+    let Some(end) = text[start..].find(')').map(|i| start + i) else {
+        return (text.to_string(), String::new());
+    };
+    let after = text[end + 1..].trim();
+    // Anything else after it is more of the description.
+    if !(after.is_empty() || after.starts_with("Note:") || after.starts_with("Notes:")) {
+        return (text.to_string(), String::new());
+    }
+    let mut notes = text[start + 1..end].trim().to_string();
+    if !after.is_empty() {
+        notes.push_str("  ·  ");
+        notes.push_str(after);
+    }
+    (text[..start].trim_end().to_string(), notes)
+}
+
+/// How much of a series' description shows before "More": about three lines.
+const DESCRIPTION_CHARS: usize = 300;
+
+/// The start of a long text, cut between words; `None` when it's short
+/// enough (or nearly) to show whole.
+fn excerpt(s: &str, max: usize) -> Option<String> {
+    if s.chars().count() <= max + max / 4 {
+        return None;
+    }
+    let head: String = s.chars().take(max).collect();
+    let cut = head.rfind(char::is_whitespace).unwrap_or(head.len());
+    let head = head[..cut].trim_end_matches(|c: char| c.is_whitespace() || ",;:.-–—".contains(c));
+    Some(format!("{head}…"))
+}
+
 fn truncate(s: &str, max: usize) -> String {
     if s.chars().count() <= max {
         s.to_string()
@@ -817,8 +865,18 @@ impl App {
             .width(Length::Fill)
             .push(widget::text::title2(series.name().to_string()))
             .push(widget::text::body(facts.join("  ·  ")));
+        let mut credits = widget::Column::new().spacing(4);
         for line in series.creators.lines() {
-            details = details.push(widget::text::body(line.to_string()));
+            credits = credits.push(match line.split_once(": ") {
+                Some((role, names)) => labelled(role, names),
+                None => widget::text::body(line).into(),
+            });
+        }
+        if !series.genres.is_empty() {
+            credits = credits.push(labelled(&fl!("genres"), &series.genres));
+        }
+        if !series.creators.is_empty() || !series.genres.is_empty() {
+            details = details.push(credits);
         }
 
         if !series.display_title.is_empty() && series.display_title != series.title {
@@ -826,43 +884,6 @@ impl App {
                 "on-disk-as",
                 name = series.title.as_str()
             )));
-        }
-
-        let source_line = match series.source.as_str() {
-            "comicvine" => fl!("matched-comicvine"),
-            "anilist" => fl!("matched-anilist"),
-            "opds" => fl!("metadata-from-opds"),
-            _ if series.meta_status == "nomatch" => fl!("no-match-folder-name"),
-            _ if series.meta_status.starts_with("error") => {
-                fl!("lookup-failed", error = series.meta_status[6..].trim())
-            }
-            _ if self.meta_running
-                && self.meta_current.as_deref() == Some(series.path.as_str()) =>
-            {
-                fl!("looking-up-metadata")
-            }
-            _ => fl!("not-looked-up"),
-        };
-        let mut source_row = widget::Row::new()
-            .spacing(8)
-            .align_y(Alignment::Center)
-            .push(widget::text::caption(source_line));
-        if !series.source_url.is_empty() {
-            source_row = source_row.push(
-                widget::button::link(fl!("view-page"))
-                    .on_press(Message::OpenUrl(series.source_url.clone())),
-            );
-        }
-        details = details.push(source_row);
-
-        if !series.genres.is_empty() {
-            details = details.push(widget::text::caption(series.genres.clone()));
-        }
-        if !series.description.is_empty() {
-            details = details.push(
-                widget::container(widget::text::body(truncate(&series.description, 700)))
-                    .max_width(760.0),
-            );
         }
 
         // Primary action: continue where you left off, or start.
@@ -916,41 +937,103 @@ impl App {
         }
         details = details.push(actions.wrap());
 
-        // Fix-the-match controls.
-        details = details.push(
-            widget::Row::new()
-                .spacing(8)
-                .align_y(Alignment::Center)
-                .push(
-                    widget::text_input(fl!("search-online-as"), &self.series_search_input)
-                        .on_input(Message::SeriesSearchInput)
-                        .on_submit(|_| Message::RematchSeries)
-                        .width(Length::Fixed(260.0)),
-                )
-                .push(widget::button::standard(fl!("rematch")).on_press(Message::RematchSeries))
-                .push_maybe((!series.source.is_empty()).then(|| {
-                    widget::button::text(fl!("use-folder-name")).on_press(Message::ClearSeriesMatch)
-                })),
+        // The description: its start, and the rest behind "More".
+        let description = match series.source.as_str() {
+            "comicvine" => crate::comicvine::tidy_summary(&series.description),
+            _ => series.description.clone(),
+        };
+        let (description, notes) = split_notes(&description);
+        if !description.is_empty() {
+            let short = excerpt(&description, DESCRIPTION_CHARS);
+            let open = self.series_description_open;
+            let toggle = short.is_some().then(|| {
+                widget::button::link(if open { fl!("show-less") } else { fl!("show-more") })
+                    .on_press(Message::ToggleSeriesDescription)
+            });
+            let text = short.filter(|_| !open).unwrap_or(description);
+            details = details.push(
+                widget::Column::new()
+                    .spacing(4)
+                    .max_width(760.0)
+                    .push(widget::text::body(text))
+                    .push_maybe(toggle),
+            );
+        }
+        if !notes.is_empty() {
+            details = details.push(widget::text::caption(notes).width(Length::Fill));
+        }
+
+        let source_line = match series.source.as_str() {
+            "comicvine" => fl!("matched-comicvine"),
+            "anilist" => fl!("matched-anilist"),
+            "opds" => fl!("metadata-from-opds"),
+            _ if series.meta_status == "nomatch" => fl!("no-match-folder-name"),
+            _ if series.meta_status.starts_with("error") => {
+                fl!("lookup-failed", error = series.meta_status[6..].trim())
+            }
+            _ if self.meta_running
+                && self.meta_current.as_deref() == Some(series.path.as_str()) =>
+            {
+                fl!("looking-up-metadata")
+            }
+            _ => fl!("not-looked-up"),
+        };
+        let mut source_row = widget::Row::new()
+            .spacing(8)
+            .align_y(Alignment::Center)
+            .push(widget::text::caption(source_line));
+        if !series.source_url.is_empty() {
+            source_row = source_row.push(
+                widget::button::link(fl!("view-page"))
+                    .on_press(Message::OpenUrl(series.source_url.clone())),
+            );
+        }
+        source_row = source_row.push(
+            widget::button::link(if matches!(series.source.as_str(), "comicvine" | "anilist") {
+                fl!("wrong-match")
+            } else {
+                fl!("find-match")
+            })
+            .on_press(Message::ToggleSeriesMatch),
         );
+        details = details.push(source_row);
+
+        // Fix-the-match controls, out of the way until asked for.
+        if self.series_match_open {
+            details = details.push(
+                widget::Row::new()
+                    .spacing(8)
+                    .align_y(Alignment::Center)
+                    .push(
+                        widget::text_input(fl!("search-online-as"), &self.series_search_input)
+                            .on_input(Message::SeriesSearchInput)
+                            .on_submit(|_| Message::RematchSeries)
+                            .width(Length::Fixed(260.0)),
+                    )
+                    .push(widget::button::standard(fl!("rematch")).on_press(Message::RematchSeries))
+                    .push_maybe((!series.source.is_empty()).then(|| {
+                        widget::button::text(fl!("use-folder-name")).on_press(Message::ClearSeriesMatch)
+                    })),
+            );
+        }
 
         let header = widget::Row::new().spacing(24).push(cover).push(details);
-        if one_shot {
-            // The whole page is the details; scroll if the description is long.
-            col = col.push(widget::scrollable(header.padding([0, 12, 24, 0])).height(Length::Fill));
-            return widget::container(col)
-                .width(Length::Fill)
-                .height(Length::Fill)
-                .into();
-        }
-        col = col.push(header);
-        col = col.push(widget::divider::horizontal::default());
+        // The details and the issues scroll together, so a long description
+        // never squeezes the list.
+        let mut page = widget::Column::new().spacing(16).push(header);
 
         // ── Issue list ────────────────────────────────────────────────────
-        let mut list = widget::Column::new().spacing(4);
-        for issue in issues {
-            list = list.push(self.issue_row(series, issue, manga));
+        if !one_shot {
+            let mut list = widget::Column::new().spacing(4);
+            for issue in issues {
+                list = list.push(self.issue_row(series, issue, manga));
+            }
+            page = page.push(widget::divider::horizontal::default()).push(list);
         }
-        col = col.push(widget::scrollable(list.padding([0, 12, 24, 0])).height(Length::Fill));
+        // Glides like a browser: a touchpad swipe keeps its momentum.
+        col = col.push(super::gestures::gestures(
+            widget::scrollable(page.padding([0, 12, 24, 0])).height(Length::Fill),
+        ));
 
         widget::container(col)
             .width(Length::Fill)
@@ -1198,5 +1281,29 @@ fn source_icon(src: LibrarySource) -> widget::icon::Handle {
         LibrarySource::Opds => opds_icon(),
         LibrarySource::Wikipedia => wikipedia_icon(),
         LibrarySource::Fandom => ui_icon(FANDOM_ICON),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{excerpt, split_notes};
+
+    #[test]
+    fn notes_are_split_off_the_description() {
+        let (text, notes) =
+            split_notes("It changes everything. (Source: Kodansha USA) Note: Includes two extra chapters.");
+        assert_eq!(text, "It changes everything.");
+        assert_eq!(notes, "Source: Kodansha USA  ·  Note: Includes two extra chapters.");
+
+        assert_eq!(split_notes("One. (Source: Viz)"), ("One.".into(), "Source: Viz".into()));
+        for whole in ["No source here.", "One. (Source: Viz) Two.", "One. (Source: Viz", ""] {
+            assert_eq!(split_notes(whole), (whole.to_string(), String::new()));
+        }
+    }
+
+    #[test]
+    fn excerpts_end_between_words() {
+        assert_eq!(excerpt("short enough", 20), None);
+        assert_eq!(excerpt("the quick brown fox, jumps over the dog", 21).as_deref(), Some("the quick brown fox…"));
     }
 }

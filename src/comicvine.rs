@@ -64,7 +64,7 @@ impl Volume {
             .or(self.description.as_deref())
             .map(strip_html)
             .unwrap_or_default();
-        truncate(&text, 1500)
+        truncate(&tidy_summary(&text), 1500)
     }
 }
 
@@ -79,6 +79,45 @@ pub struct Issue {
     pub issue_number: Option<String>,
     pub cover_date: Option<String>,
     pub site_detail_url: Option<String>,
+}
+
+/// A ComicVine text without what their wiki pages carry along: lists of
+/// collected editions, "Translated into Spanish." notes, and the space
+/// a stripped link leaves before a full stop or comma. Also run on texts
+/// saved before this existed, so it has to work on flattened text.
+pub(crate) fn tidy_summary(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let words: Vec<&str> = text.split_whitespace().collect();
+    for word in words {
+        if !out.is_empty() && !matches!(word, "." | ",") {
+            out.push(' ');
+        }
+        out.push_str(word);
+    }
+
+    // A heading, so only where a sentence has just ended.
+    let editions = ["Non-U.S. Collected Editions", "Non-US Collected Editions", "Collected Editions"]
+        .iter()
+        .flat_map(|h| out.match_indices(h))
+        .map(|(i, _)| i)
+        .filter(|&i| out[..i].trim_end().ends_with(['.', '!', '?']))
+        .min();
+    if let Some(i) = editions {
+        out.truncate(i);
+    }
+
+    loop {
+        out.truncate(out.trim_end().len());
+        let body = out.trim_end_matches('.');
+        let Some(start) = body.rfind(['.', '!', '?']).map(|i| i + 1) else {
+            return out;
+        };
+        let last = body[start..].trim_start();
+        if !(last.starts_with("Translate into ") || last.starts_with("Translated into ")) {
+            return out;
+        }
+        out.truncate(start);
+    }
 }
 
 pub(crate) fn truncate(s: &str, max: usize) -> String {
@@ -222,4 +261,36 @@ pub async fn volume_issues(volume_id: u64) -> Result<Vec<Issue>, String> {
         tokio::time::sleep(std::time::Duration::from_millis(1100)).await;
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::tidy_summary;
+
+    #[test]
+    fn summaries_lose_editions_and_translation_notes() {
+        assert_eq!(
+            tidy_summary(
+                "It has been reprinted in a trade paperback called Civil War. Translate into \
+                 Spanish . Non-U.S. Collected Editions Marvel Deluxe. Civil War (Spanish)"
+            ),
+            "It has been reprinted in a trade paperback called Civil War."
+        );
+        assert_eq!(
+            tidy_summary("Thanks to Garth Ennis , mostly. Collected in Crossed vol. 1 . Translated into Spanish ."),
+            "Thanks to Garth Ennis, mostly. Collected in Crossed vol. 1."
+        );
+    }
+
+    #[test]
+    fn ordinary_summaries_are_kept() {
+        for s in [
+            "",
+            "Translated into Spanish.",
+            "All the Collected Editions in one box.",
+            "He waits... and waits. Then Dr. Doom arrives!",
+        ] {
+            assert_eq!(tidy_summary(s), s);
+        }
+    }
 }

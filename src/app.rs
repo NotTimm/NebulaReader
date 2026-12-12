@@ -235,6 +235,10 @@ pub enum Message {
     MetaNext,
     MetaMatched(String, Result<Option<SeriesMatch>, String>),
     SeriesSearchInput(String),
+    /// Show all of the series page's description, or the start of it.
+    ToggleSeriesDescription,
+    /// Show or hide the series page's match controls.
+    ToggleSeriesMatch,
     RematchSeries,
     ClearSeriesMatch,
     RefreshAllMetadata,
@@ -503,6 +507,8 @@ pub struct App {
     series_page_covers: HashMap<usize, widget::image::Handle>,
     series_covers_pending: HashSet<usize>,
     series_search_input: String,
+    series_description_open: bool,
+    series_match_open: bool,
     // online metadata queue (one series at a time, rate-limit friendly)
     meta_queue: VecDeque<String>,
     meta_running: bool,
@@ -1399,6 +1405,8 @@ impl App {
             self.series_page_covers.clear();
             self.series_covers_pending.clear();
             self.series_search_input = entry.search_override.clone();
+            self.series_description_open = false;
+            self.series_match_open = false;
         }
         self.series_page_issues = self.series_issues(&key);
         self.set_header_title(entry.name().to_string());
@@ -1784,6 +1792,8 @@ impl Application for App {
             series_page_covers: HashMap::new(),
             series_covers_pending: HashSet::new(),
             series_search_input: String::new(),
+            series_description_open: false,
+            series_match_open: false,
             meta_queue: VecDeque::new(),
             meta_running: false,
             meta_done: 0,
@@ -3917,6 +3927,12 @@ impl App {
             }
             Message::SeriesSearchInput(text) => {
                 self.series_search_input = text;
+            }
+            Message::ToggleSeriesDescription => {
+                self.series_description_open = !self.series_description_open;
+            }
+            Message::ToggleSeriesMatch => {
+                self.series_match_open = !self.series_match_open;
             }
             Message::RematchSeries => {
                 let Some(key) = self.series_page.as_ref().map(|s| s.path.clone()) else {
