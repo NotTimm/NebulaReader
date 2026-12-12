@@ -1,6 +1,6 @@
 # Maintainer: Tim Singel <gamer.tdogtim@gmail.com>
 pkgname=nebula-reader
-pkgver=0.2.2
+pkgver=0.2.3
 pkgrel=1
 pkgdesc='Comic, manga and ebook reader for COSMIC and other desktops'
 arch=('x86_64' 'aarch64')
@@ -23,7 +23,7 @@ options=('!lto')
 source=("${pkgname}-${pkgver}.tar.gz::${url}/archive/refs/tags/v${pkgver}.tar.gz")
 # Run packaging/aur/update-aur.sh <version> to fill in the real SHA-256 and
 # regenerate .SRCINFO before pushing to the AUR.
-sha256sums=('SKIP')
+sha256sums=('1ad3dbc1872f5f014ca514379cf566281f45e1b04f845222745145e9034ce83b')
 
 prepare() {
   cd "NebulaReader-${pkgver}"

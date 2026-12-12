@@ -1,10 +1,10 @@
 cask "nebula-reader" do
   arch arm: "arm64"
 
-  version "0.2.2"
+  version "0.2.3"
   # Run packaging/homebrew/update-cask.sh <version> to fill in the real SHA-256
   # before publishing this cask to your Homebrew tap.
-  sha256 "REPLACE_WITH_SHA256_FROM_RELEASE_DMG"
+  sha256 "d8b987fe1215762547e38307f99379b9c3aa18e767f17c8d8795a227275afdb9"
 
   url "https://github.com/NotTimm/NebulaReader/releases/download/v#{version}/NebulaReader-#{version}-macos-#{arch}.dmg"
   name "Nebula Reader"
