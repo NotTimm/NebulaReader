@@ -200,6 +200,11 @@ the owner's laptop). Last updated 2026-12-11.
   (`library_offset`). `init` turns the nav bar off: since the 2026-12
   libcosmic an empty one takes 15 px on the left and narrows the drawer.
   The owner declined docking the settings drawer to frost it.
+  Catalog book pages and downloaded catalog books use the same labels:
+  `opds::Record::parse` splits Gutenberg's "Label: value" summaries (only
+  when most paragraphs are labelled; others stay as they are), shown by
+  `library_view::record_details`. `NEBULA_OPDS_BOOK=<feed.xml> cargo test
+  real_book_record -- --nocapture` prints how a saved feed is read.
   All crates updated; Flatpak runtime 26.08, Windows runner 2025. Kept on
   purpose: ubuntu-24.04 (glibc the .deb/AppImage need) and macos-15
   (Homebrew's libarchive is built for the runner's macOS).

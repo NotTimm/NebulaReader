@@ -1208,6 +1208,80 @@ fn markup_text(s: &str, escaped: bool) -> String {
         .join("\n\n")
 }
 
+/// A book's summary read as the list of details some catalogs send in its
+/// place: Project Gutenberg's is a paragraph each of "Title: …", "Credits:
+/// …", "Summary: …" and so on.
+#[derive(Debug, Default, PartialEq)]
+pub struct Record {
+    /// What the book is about.
+    pub about: String,
+    /// Remarks without a label ("This edition has images.").
+    pub remarks: Vec<String>,
+    /// Pages elsewhere about the book: what they are, and the address.
+    pub links: Vec<(String, String)>,
+    /// The rest, as labels and values, each label once.
+    pub facts: Vec<(String, String)>,
+}
+
+impl Record {
+    /// Reads a summary. One that's ordinary text is all `about`.
+    pub fn parse(summary: &str) -> Self {
+        let paragraphs: Vec<&str> = summary.split("\n\n").map(str::trim).filter(|p| !p.is_empty()).collect();
+        let labels = paragraphs.iter().filter(|p| label(p).is_some()).count();
+        if labels < 3 || labels * 2 < paragraphs.len() {
+            return Self { about: summary.trim().to_string(), ..Self::default() };
+        }
+        let mut record = Self::default();
+        for p in paragraphs {
+            let Some((label, value)) = label(p) else {
+                record.remarks.push(p.to_string());
+                continue;
+            };
+            match label {
+                // Shown above already, or only of use to a librarian.
+                "Title" | "Author" | "Category" | "LoCC" => {}
+                "Summary" if record.about.is_empty() => {
+                    let generated = "(This is an automatically generated summary.)";
+                    record.about = value.trim_end_matches(generated).trim_end().to_string();
+                    if value.ends_with(generated) {
+                        record.remarks.push(generated.trim_matches(['(', ')']).to_string());
+                    }
+                }
+                _ => {
+                    if let Some((what, url)) = value.rsplit_once(": ").filter(|(_, u)| is_web_address(u)) {
+                        record.links.push((what.to_string(), url.to_string()));
+                        continue;
+                    }
+                    // Library headings: "Vampires -- Fiction".
+                    let value = value.replace(" -- ", " – ");
+                    match record.facts.iter_mut().find(|(l, _)| l == label) {
+                        Some((_, all)) => {
+                            all.push_str("  ·  ");
+                            all.push_str(&value);
+                        }
+                        None => record.facts.push((label.to_string(), value)),
+                    }
+                }
+            }
+        }
+        record
+    }
+}
+
+fn is_web_address(s: &str) -> bool {
+    (s.starts_with("https://") || s.starts_with("http://")) && !s.contains(char::is_whitespace)
+}
+
+/// "EBook No.: 345" as its label and value.
+fn label(paragraph: &str) -> Option<(&str, &str)> {
+    let (label, value) = paragraph.split_once(": ")?;
+    let fits = label.len() <= 30
+        && label.starts_with(|c: char| c.is_uppercase())
+        && label.chars().all(|c| c.is_alphanumeric() || " .-/".contains(c))
+        && label.split(' ').count() <= 3;
+    fits.then(|| (label, value.trim()))
+}
+
 /// A link at the top of a feed: its next page or its search.
 fn feed_link(feed: &mut Feed, link: AtomLink, base: &url::Url) {
     match link.rel.as_str() {
@@ -2101,6 +2175,50 @@ Summary:
         assert_eq!((f.title.as_str(), f.url.as_str()), ("Dracula", "https://www.gutenberg.org/ebooks/345.opds"));
         assert_eq!(f.subtitle, "Bram Stoker");
         assert!(f.cover.as_deref().is_some_and(|c| c.starts_with("data:image/png;base64,")));
+    }
+
+    #[test]
+    fn a_gutenberg_summary_is_a_list_of_details() {
+        // Their Dracula, as sent on 2026-12-11.
+        let r = Record::parse(
+            "This edition had all images removed.\n\nTitle: Dracula\n\n\
+             Note: Wikipedia page about this book: https://en.wikipedia.org/wiki/Dracula\n\n\
+             Note: Also available as audio book: #9551\n\n\
+             Summary: \"Dracula\" by Bram Stoker: a Gothic novel. (This is an automatically generated summary.)\n\n\
+             Author: Stoker, Bram, 1847-1912\n\nEBook No.: 345\n\nSubject: Horror tales\n\n\
+             Subject: Vampires -- Fiction\n\nLoCC: Language and Literatures: English literature\n\nCategory: Text",
+        );
+        assert_eq!(r.about, "\"Dracula\" by Bram Stoker: a Gothic novel.");
+        assert_eq!(r.remarks, ["This edition had all images removed.", "This is an automatically generated summary."]);
+        assert_eq!(
+            r.links,
+            [("Wikipedia page about this book".to_string(), "https://en.wikipedia.org/wiki/Dracula".to_string())]
+        );
+        let facts: Vec<(&str, &str)> = r.facts.iter().map(|(l, v)| (l.as_str(), v.as_str())).collect();
+        assert_eq!(
+            facts,
+            [
+                ("Note", "Also available as audio book: #9551"),
+                ("EBook No.", "345"),
+                ("Subject", "Horror tales  ·  Vampires – Fiction"),
+            ]
+        );
+    }
+
+    #[test]
+    fn an_ordinary_summary_is_left_alone() {
+        for s in ["", "A duck. Note: he is super.", "First: a duck.\n\nThen more of him.\n\nAnd the end."] {
+            assert_eq!(Record::parse(s), Record { about: s.to_string(), ..Record::default() });
+        }
+    }
+
+    /// Prints how a real feed's summaries are read: NEBULA_OPDS_BOOK=file.
+    #[test]
+    fn real_book_record() {
+        let Ok(path) = std::env::var("NEBULA_OPDS_BOOK") else { return };
+        let base = url::Url::parse("https://www.gutenberg.org/ebooks/1.opds").unwrap();
+        let feed = parse_feed(&std::fs::read_to_string(path).unwrap(), &base).unwrap();
+        println!("{:#?}", Record::parse(&feed.books[0].summary));
     }
 
     #[test]

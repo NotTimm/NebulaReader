@@ -50,13 +50,30 @@ fn scroll_bucket(message: &Message) -> Option<i32> {
 }
 
 /// "Story & Art: Hajime Isayama", the label a little heavier than the rest.
-fn labelled<'a>(label: &str, value: &str) -> Element<'a, Message> {
+pub(super) fn labelled<'a>(label: &str, value: &str) -> Element<'a, Message> {
     use cosmic::iced::widget::{rich_text, span};
     let spans: Vec<cosmic::iced::advanced::text::Span<'a, (), cosmic::iced::Font>> = vec![
         span(format!("{label}: ")).font(cosmic::font::semibold()),
         span(value.to_string()).font(cosmic::font::default()),
     ];
     rich_text(spans).size(14.0).width(Length::Fill).into()
+}
+
+/// A catalog book's details (see `opds::Record`): its links, then a line
+/// for each fact, the remarks last and small.
+pub(super) fn record_details<'a>(record: &crate::opds::Record, remarks: bool) -> Option<Element<'a, Message>> {
+    let mut col = widget::Column::new().spacing(6).max_width(760.0);
+    for (what, url) in &record.links {
+        col = col.push(widget::button::link(what.clone()).on_press(Message::OpenUrl(url.clone())));
+    }
+    for (label, value) in &record.facts {
+        col = col.push(labelled(label, value));
+    }
+    let remarks = remarks && !record.remarks.is_empty();
+    if remarks {
+        col = col.push(widget::text::caption(record.remarks.join("  ·  ")).width(Length::Fill));
+    }
+    (remarks || !record.links.is_empty() || !record.facts.is_empty()).then(|| col.into())
 }
 
 /// Splits what AniList puts after a description, "(Source: Kodansha USA)
@@ -966,8 +983,14 @@ impl App {
         details = details.push(actions.wrap());
 
         // The description: its start, and the rest behind "More".
+        let mut record = None;
         let description = match series.source.as_str() {
             "comicvine" => crate::comicvine::tidy_summary(&series.description),
+            "opds" => {
+                let r = crate::opds::Record::parse(&series.description);
+                record = record_details(&r, true);
+                r.about
+            }
             _ => series.description.clone(),
         };
         let (description, notes) = split_notes(&description);
@@ -990,6 +1013,7 @@ impl App {
         if !notes.is_empty() {
             details = details.push(widget::text::caption(notes).width(Length::Fill));
         }
+        details = details.push_maybe(record);
 
         let source_line = match series.source.as_str() {
             "comicvine" => fl!("matched-comicvine"),

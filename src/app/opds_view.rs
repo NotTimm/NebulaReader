@@ -1446,6 +1446,7 @@ impl App {
             .map(|e| e.summary.as_str())
             .max_by_key(|s| s.len())
             .unwrap_or("");
+        let record = opds::Record::parse(summary);
         let cover = page.editions.iter().find_map(|e| e.links.cover.as_deref());
         let mut facts = Vec::new();
         if let Some((name, pos)) = &first.series {
@@ -1454,8 +1455,9 @@ impl App {
                 None => name.clone(),
             });
         }
-        if !first.date.is_empty() {
-            facts.push(first.date.clone());
+        // Unless the details below say when ("Published: Oct 1, 1995").
+        if !first.date.is_empty() && !record.facts.iter().any(|(l, _)| l == "Published") {
+            facts.push(crate::library::pretty_date(&first.date));
         }
         let mut info = widget::column::with_capacity(5)
             .spacing(6)
@@ -1493,9 +1495,12 @@ impl App {
                 );
             }
         }
-        if !summary.is_empty() {
-            col = col.push(widget::text::body(summary.to_string()));
+        if !record.about.is_empty() {
+            col = col.push(widget::container(widget::text::body(record.about.clone())).max_width(760.0));
         }
+        // Its remarks are about one edition ("had all images removed"), so
+        // they'd be wrong for the others.
+        col = col.push_maybe(super::library_view::record_details(&record, page.editions.len() == 1));
         if !page.related.is_empty() {
             col = col.push(widget::text::heading(fl!("opds-related")));
             for f in &page.related {
