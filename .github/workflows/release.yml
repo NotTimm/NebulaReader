@@ -279,7 +279,7 @@ jobs:
     needs: [version, cargo-sources]
     runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-25.08
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-26.08
       options: --privileged
     steps:
       - uses: actions/checkout@v7
@@ -320,7 +320,7 @@ jobs:
   windows:
     name: Build Windows .zip
     needs: version
-    runs-on: windows-2022
+    runs-on: windows-2025
     env:
       VCPKG_DEFAULT_TRIPLET: x64-windows
     steps:

@@ -13,9 +13,9 @@ trap 'rm -rf "$WORK"' EXIT
 
 echo "==> Ensuring runtimes are installed"
 flatpak install --user --noninteractive --or-update flathub \
-    org.freedesktop.Platform//25.08 \
-    org.freedesktop.Sdk//25.08 \
-    org.freedesktop.Sdk.Extension.rust-stable//25.08
+    org.freedesktop.Platform//26.08 \
+    org.freedesktop.Sdk//26.08 \
+    org.freedesktop.Sdk.Extension.rust-stable//26.08
 
 # The build is offline; crate sources come from cargo-sources.json.
 SOURCES="$(dirname "$MANIFEST")/cargo-sources.json"

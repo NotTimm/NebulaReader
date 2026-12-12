@@ -8,7 +8,7 @@
 # submitting to Flathub (which is where the COSMIC Store gets its apps).
 app-id: io.github.NotTimm.NebulaReader
 runtime: org.freedesktop.Platform
-runtime-version: '25.08'
+runtime-version: '26.08'
 sdk: org.freedesktop.Sdk
 sdk-extensions:
   - org.freedesktop.Sdk.Extension.rust-stable

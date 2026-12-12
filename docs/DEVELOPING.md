@@ -43,7 +43,7 @@ dependencies are generated from the binary's actual ELF links
 (`dpkg-shlibdeps` and rpm's automatic requires), so they pull
 `libarchive`, `libxkbcommon`, `openssl` etc. from the distro. The
 AppImage bundles those same libraries since it can't rely on packages,
-and the Flatpak builds against the freedesktop 25.08 runtime, offline:
+and the Flatpak builds against the freedesktop 26.08 runtime, offline:
 its crates come from `packaging/cargo-sources.json`, which
 `packaging/gen-cargo-sources.sh` generates from `Cargo.lock` (the Flatpak
 script does this for you when it's missing or stale).
