@@ -27,6 +27,28 @@ pub(super) struct LibraryLayout {
 const CARD_W: f32 = THUMB_W as f32 / 2.0;
 const CARD_H: f32 = THUMB_H as f32 / 2.0;
 
+pub(super) fn library_scroll_id() -> widget::Id {
+    widget::Id::new("library-page")
+}
+
+pub(super) fn series_scroll_id() -> widget::Id {
+    widget::Id::new("series-page")
+}
+
+pub(super) fn scroll_to(id: widget::Id, y: f32) -> cosmic::Task<cosmic::Action<Message>> {
+    use cosmic::iced::widget::scrollable::{scroll_to, AbsoluteOffset};
+    scroll_to(id, AbsoluteOffset { x: None, y: Some(y) })
+}
+
+/// Where a page is scrolled reaches the app every 400 px and once it
+/// settles, not on every frame (see `gestures`).
+fn scroll_bucket(message: &Message) -> Option<i32> {
+    match message {
+        Message::LibraryScrolled(y) | Message::SeriesScrolled(y) => Some((y / 400.0).floor() as i32),
+        _ => None,
+    }
+}
+
 /// "Story & Art: Hajime Isayama", the label a little heavier than the rest.
 fn labelled<'a>(label: &str, value: &str) -> Element<'a, Message> {
     use cosmic::iced::widget::{rich_text, span};
@@ -667,8 +689,12 @@ impl App {
         }
 
         col = col.push(super::gestures::gestures(
-            widget::scrollable(body.padding([0, 12, 24, 0])).height(Length::Fill),
-        ));
+            widget::scrollable(body.padding([0, 12, 24, 0]))
+                .id(library_scroll_id())
+                .on_scroll(|v| Message::LibraryScrolled(v.absolute_offset().y))
+                .height(Length::Fill),
+        )
+        .throttle(scroll_bucket));
         widget::container(col)
             .width(Length::Fill)
             .height(Length::Fill)
@@ -1034,8 +1060,12 @@ impl App {
         }
         // Glides like a browser: a touchpad swipe keeps its momentum.
         col = col.push(super::gestures::gestures(
-            widget::scrollable(page.padding([0, 12, 24, 0])).height(Length::Fill),
-        ));
+            widget::scrollable(page.padding([0, 12, 24, 0]))
+                .id(series_scroll_id())
+                .on_scroll(|v| Message::SeriesScrolled(v.absolute_offset().y))
+                .height(Length::Fill),
+        )
+        .throttle(scroll_bucket));
 
         widget::container(col)
             .width(Length::Fill)

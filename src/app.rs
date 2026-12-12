@@ -235,6 +235,9 @@ pub enum Message {
     MetaNext,
     MetaMatched(String, Result<Option<SeriesMatch>, String>),
     SeriesSearchInput(String),
+    /// How far down the library, and the series page, are scrolled.
+    LibraryScrolled(f32),
+    SeriesScrolled(f32),
     /// Show all of the series page's description, or the start of it.
     ToggleSeriesDescription,
     /// Show or hide the series page's match controls.
@@ -507,6 +510,9 @@ pub struct App {
     series_page_covers: HashMap<usize, widget::image::Handle>,
     series_covers_pending: HashSet<usize>,
     series_search_input: String,
+    /// Where the library and the series page are scrolled, to come back to.
+    library_offset: f32,
+    series_offset: f32,
     series_description_open: bool,
     series_match_open: bool,
     // online metadata queue (one series at a time, rate-limit friendly)
@@ -1401,7 +1407,13 @@ impl App {
         let Some(entry) = library::get_series(db, &key) else {
             return Task::none();
         };
-        if self.series_page.as_ref().map(|s| &s.path) != Some(&key) {
+        let same = self.series_page.as_ref().map(|s| &s.path) == Some(&key);
+        // A series opens at its top; only leaving the reader comes back to
+        // where its page was.
+        if !(same && self.app_view == AppView::Reader) {
+            self.series_offset = 0.0;
+        }
+        if !same {
             self.series_page_covers.clear();
             self.series_covers_pending.clear();
             self.series_search_input = entry.search_override.clone();
@@ -1413,7 +1425,7 @@ impl App {
         self.series_page = Some(entry);
         self.app_view = AppView::Series;
 
-        let mut tasks = Vec::new();
+        let mut tasks = vec![library_view::scroll_to(library_view::series_scroll_id(), self.series_offset)];
         for issue in &self.series_page_issues {
             if self.series_page_covers.contains_key(&issue.idx)
                 || self.series_covers_pending.contains(&issue.idx)
@@ -1792,6 +1804,8 @@ impl Application for App {
             series_page_covers: HashMap::new(),
             series_covers_pending: HashSet::new(),
             series_search_input: String::new(),
+            library_offset: 0.0,
+            series_offset: 0.0,
             series_description_open: false,
             series_match_open: false,
             meta_queue: VecDeque::new(),
@@ -2260,7 +2274,15 @@ impl Application for App {
             &message,
             Message::Dl(m) if !matches!(m, DlMsg::Tick)
         );
-        let task = self.handle_message(message);
+        let was_library = self.app_view == AppView::Library;
+        let mut task = self.handle_message(message);
+        // Back in the library, at the place it was left. (Its page and the
+        // series page look alike to iced, which would carry the other's
+        // scrolling over.)
+        if self.app_view == AppView::Library && !was_library {
+            // Alongside, not after: `task` may be waiting on the network.
+            task = Task::batch([task, library_view::scroll_to(library_view::library_scroll_id(), self.library_offset)]);
+        }
         if affects_library_layout {
             self.rebuild_library_layout();
         }
@@ -3930,6 +3952,8 @@ impl App {
             Message::SeriesSearchInput(text) => {
                 self.series_search_input = text;
             }
+            Message::LibraryScrolled(y) => self.library_offset = y,
+            Message::SeriesScrolled(y) => self.series_offset = y,
             Message::ToggleSeriesDescription => {
                 self.series_description_open = !self.series_description_open;
             }

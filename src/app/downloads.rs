@@ -308,6 +308,8 @@ impl App {
                 self.series_page = None;
                 self.app_view = super::AppView::Downloads;
                 self.set_header_title(fl!("downloads"));
+                // From the top, not wherever the page before was scrolled.
+                return super::library_view::scroll_to(widget::Id::new("downloads-page"), 0.0);
             }
             DlMsg::DismissError => self.dl.error = None,
             DlMsg::ToggleGroup(series) => {
@@ -743,7 +745,7 @@ impl App {
             list = list.push(widget::Space::new().height(12)).push(button);
         }
         col = col.push(super::gestures::gestures(
-            widget::scrollable(list.padding([0, 12, 24, 0])).height(Length::Fill),
+            widget::scrollable(list.padding([0, 12, 24, 0])).id(widget::Id::new("downloads-page")).height(Length::Fill),
         ));
         widget::container(col).width(Length::Fill).height(Length::Fill).into()
     }
