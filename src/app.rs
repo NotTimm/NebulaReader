@@ -2518,7 +2518,7 @@ impl App {
                 };
 
                 if let Some((primary, secondary)) = bound_handles {
-                    widget::image::viewer(primary.clone())
+                    let viewer = widget::image::viewer(primary.clone())
                         .second(secondary)
                         .reset(self.zoom_reset)
                         .fit_width(self.fit_width)
@@ -2539,8 +2539,10 @@ impl App {
                         // comes back on the next page.
                         .whole_page(self.is_spread(self.current_page))
                         .width(Length::Fill)
-                        .height(Length::Fill)
-                        .into()
+                        .height(Length::Fill);
+                    // A swipe down the page keeps its momentum. Always
+                    // wrapped, so fitting the page never resets the viewer.
+                    gestures::gestures(viewer).viewer(self.fit_width).into()
                 } else {
                     let (left, right) = dual_pair.unwrap();
                     let page_el = |idx: usize| -> Element<'_, Message> {

@@ -188,6 +188,11 @@ the owner's laptop). Last updated 2026-12-11.
   for it while it slides shut and draws nothing for a disabled one. The
   drawer over the page is opaque on purpose (upstream too): the compositor
   blurs only what's behind the window, not our own page under the drawer.
+  The same momentum is on the library, Downloads, catalogs, chapter
+  lists and comic pages (`Gestures::viewer(fitted)` around
+  `image::Viewer`: touchpad swipes glide on fitted or zoomed pages, the
+  wheel glides only when fitted and zooms otherwise). Not on books in
+  scroll mode. The owner declined docking the settings drawer to frost it.
   All crates updated; Flatpak runtime 26.08, Windows runner 2025. Kept on
   purpose: ubuntu-24.04 (glibc the .deb/AppImage need) and macos-15
   (Homebrew's libarchive is built for the runner's macOS).

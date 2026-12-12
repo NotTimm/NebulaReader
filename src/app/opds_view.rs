@@ -1401,9 +1401,15 @@ impl App {
         if b.loading {
             col = col.push(widget::text::body(fl!("opds-loading")));
         }
-        widget::scrollable(col)
+        let list = widget::scrollable(col)
             .id(catalog_scroll_id())
-            .on_scroll(|v| Message::Opds(OpdsMsg::ListScrolled(v)))
+            .on_scroll(|v| Message::Opds(OpdsMsg::ListScrolled(v)));
+        // Reports where it's scrolled now and then, not on every frame.
+        super::gestures::gestures(list)
+            .throttle(|m| match m {
+                Message::Opds(OpdsMsg::ListScrolled(v)) => Some((v.absolute_offset().y / 400.0).floor() as i32),
+                _ => None,
+            })
             .into()
     }
 
@@ -1513,7 +1519,7 @@ impl App {
                 );
             }
         }
-        widget::scrollable(col).id(catalog_scroll_id()).into()
+        super::gestures::gestures(widget::scrollable(col).id(catalog_scroll_id())).into()
     }
 
     /// Download, its progress, or Read / Remove Download for one edition.

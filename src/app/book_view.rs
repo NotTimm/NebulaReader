@@ -504,7 +504,7 @@ impl App {
             list = list.push(row_el);
         }
 
-        col = col.push(widget::scrollable(list).height(Length::Fill));
+        col = col.push(super::gestures::gestures(widget::scrollable(list).height(Length::Fill)));
         widget::container(col).width(Length::Fixed(300.0)).height(Length::Fill).into()
     }
 

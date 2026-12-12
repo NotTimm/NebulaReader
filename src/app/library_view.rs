@@ -666,7 +666,9 @@ impl App {
                 );
         }
 
-        col = col.push(widget::scrollable(body.padding([0, 12, 24, 0])).height(Length::Fill));
+        col = col.push(super::gestures::gestures(
+            widget::scrollable(body.padding([0, 12, 24, 0])).height(Length::Fill),
+        ));
         widget::container(col)
             .width(Length::Fill)
             .height(Length::Fill)

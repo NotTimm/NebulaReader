@@ -19,11 +19,15 @@ use std::time::{Duration, Instant};
 
 use cosmic::iced::advanced::widget::{tree, Operation, Tree};
 use cosmic::iced::advanced::{layout, mouse, overlay, renderer, Clipboard, Layout, Shell, Widget};
+use cosmic::iced::widget::image::viewer::WheelSource;
 use cosmic::iced::{keyboard, touch, window, Event, Length, Point, Rectangle, Size, Vector};
 use cosmic::Element;
 
 /// Pixels one wheel step scrolls (iced's own is 60; browsers use ~100).
 const LINE: f32 = 90.0;
+/// The same on a comic page fitted to width: the notch `image::Viewer`
+/// itself moves by.
+const PAGE_LINE: f32 = 120.0;
 /// How quickly a wheel step's glide settles: the time constant of its
 /// ease-out.
 const WHEEL_EASE: f32 = 0.075;
@@ -63,6 +67,8 @@ struct State<Message> {
     /// there, so the glide stays on what was scrolled.
     anchor: Point,
     shift: bool,
+    ctrl: bool,
+    wheel: WheelSource,
     /// The last throttled report's bucket that went through.
     sent: Option<i32>,
     /// The newest report held back, and when it came.
@@ -76,6 +82,8 @@ impl<Message> Default for State<Message> {
             samples: VecDeque::new(),
             anchor: Point::ORIGIN,
             shift: false,
+            ctrl: false,
+            wheel: WheelSource::default(),
             sent: None,
             held: None,
         }
@@ -85,14 +93,32 @@ impl<Message> Default for State<Message> {
 pub struct Gestures<'a, Message> {
     content: Element<'a, Message>,
     bucket: Option<Box<dyn Fn(&Message) -> Option<i32> + 'a>>,
+    viewer: Option<Viewer>,
+}
+
+/// What the content is when it's an `image::Viewer`, where a scroll may
+/// mean zooming.
+#[derive(Clone, Copy)]
+struct Viewer {
+    /// Fitted to width: the wheel scrolls the page.
+    fitted: bool,
 }
 
 /// Wraps `content` in browser-like scrolling.
 pub fn gestures<'a, Message>(content: impl Into<Element<'a, Message>>) -> Gestures<'a, Message> {
-    Gestures { content: content.into(), bucket: None }
+    Gestures { content: content.into(), bucket: None, viewer: None }
 }
 
 impl<'a, Message> Gestures<'a, Message> {
+    /// The content is an `image::Viewer`. A touchpad swipe over a zoomed
+    /// page glides on; a wheel glides only while the page is `fitted` to
+    /// width, and zooms (or whatever the viewer does with it) otherwise.
+    /// Ctrl + scroll is the viewer's: it zooms.
+    pub fn viewer(mut self, fitted: bool) -> Self {
+        self.viewer = Some(Viewer { fitted });
+        self
+    }
+
     /// Throttles the content's messages that `bucket` gives a bucket to
     /// (scroll reports): one goes through when its bucket differs from the
     /// last sent, the newest held back once things settle (or at a press
@@ -119,13 +145,25 @@ fn forward<Message>(to: &mut Shell<'_, Message>, from: &Shell<'_, Message>) {
     to.request_input_method(from.input_method());
 }
 
+impl Viewer {
+    /// Whether a scroll is movement to smooth, rather than the viewer's to
+    /// handle as it comes. A Windows touchpad sends lines too, but the
+    /// system already keeps its swipes going.
+    fn glides(self, delta: &mouse::ScrollDelta, physical_wheel: bool, ctrl: bool) -> bool {
+        match delta {
+            mouse::ScrollDelta::Lines { .. } => self.fitted && physical_wheel,
+            mouse::ScrollDelta::Pixels { .. } => self.fitted || !ctrl,
+        }
+    }
+}
+
 /// A wheel event's movement in pixels, the way scrollables read it.
-fn pixels(delta: &mouse::ScrollDelta, shift: bool) -> Vector {
+fn pixels(delta: &mouse::ScrollDelta, shift: bool, line: f32) -> Vector {
     match *delta {
         mouse::ScrollDelta::Lines { x, y } => {
             // Shift turns the wheel sideways (macOS does that itself).
             let (x, y) = if shift && !cfg!(target_os = "macos") { (y, x) } else { (x, y) };
-            Vector::new(x * LINE, y * LINE)
+            Vector::new(x * line, y * line)
         }
         mouse::ScrollDelta::Pixels { x, y } => Vector::new(x, y),
     }
@@ -237,7 +275,12 @@ impl<'a, Message: Clone + 'static> Widget<Message, cosmic::Theme, cosmic::Render
         let content = &mut tree.children[0];
 
         match event {
-            Event::Keyboard(keyboard::Event::ModifiersChanged(m)) => state.shift = m.shift(),
+            Event::Keyboard(keyboard::Event::ModifiersChanged(m)) => {
+                state.shift = m.shift();
+                state.ctrl = m.control();
+            }
+            // A pinch takes over from a glide.
+            Event::Mouse(mouse::Event::WheelZoomed { .. }) => state.motion = Motion::Idle,
             // Any press or key stops a glide, as in a browser. The app
             // learns where the page is first: a click may leave it.
             Event::Mouse(mouse::Event::ButtonPressed(_)) | Event::Touch(touch::Event::FingerPressed { .. }) => {
@@ -255,8 +298,12 @@ impl<'a, Message: Clone + 'static> Widget<Message, cosmic::Theme, cosmic::Render
         let mut local = Shell::new(&mut messages);
 
         if let Event::Mouse(mouse::Event::WheelScrolled { delta }) = event {
-            if let Some(at) = cursor.position_over(bounds) {
-                let now = Instant::now();
+            let now = Instant::now();
+            let physical = state.wheel.is_physical_wheel(delta, now);
+            let glides = self.viewer.is_none_or(|v| v.glides(delta, physical, state.ctrl));
+            if !glides {
+                state.motion = Motion::Idle;
+            } else if let Some(at) = cursor.position_over(bounds) {
                 match delta {
                     mouse::ScrollDelta::Pixels { .. } => {
                         // A touchpad: the content follows the fingers
@@ -267,14 +314,18 @@ impl<'a, Message: Clone + 'static> Widget<Message, cosmic::Theme, cosmic::Render
                             state.anchor = at;
                         }
                         state.motion = Motion::Tracking;
-                        state.samples.push_back((now, pixels(delta, state.shift)));
+                        state.samples.push_back((now, pixels(delta, state.shift, LINE)));
                         while state.samples.len() > 32 {
                             state.samples.pop_front();
                         }
                         shell.request_redraw();
                     }
                     mouse::ScrollDelta::Lines { .. } => {
-                        let step = pixels(delta, state.shift);
+                        // A fitted page has no sideways to turn to.
+                        let step = match self.viewer {
+                            Some(_) => pixels(delta, false, PAGE_LINE),
+                            None => pixels(delta, state.shift, LINE),
+                        };
                         state.motion = match std::mem::take(&mut state.motion) {
                             // Steps while gliding add up, so a quick
                             // spin of the wheel goes further, faster.
@@ -433,11 +484,27 @@ mod tests {
     }
 
     #[test]
+    fn a_page_viewer_keeps_its_zooming() {
+        let wheel = mouse::ScrollDelta::Lines { x: 0.0, y: -1.0 };
+        let touchpad = mouse::ScrollDelta::Pixels { x: 0.0, y: -10.0 };
+        let (zoomed, fitted) = (Viewer { fitted: false }, Viewer { fitted: true });
+        // The wheel zooms, except on a page fitted to width.
+        assert!(!zoomed.glides(&wheel, true, false));
+        assert!(fitted.glides(&wheel, true, false));
+        // A touchpad moves a zoomed page, and zooms it with Ctrl.
+        assert!(zoomed.glides(&touchpad, false, false));
+        assert!(!zoomed.glides(&touchpad, false, true));
+        assert!(fitted.glides(&touchpad, false, false));
+        // A Windows touchpad's lines are the viewer's own.
+        assert!(!fitted.glides(&wheel, false, false));
+    }
+
+    #[test]
     fn wheel_steps_turn_sideways_with_shift() {
         let d = mouse::ScrollDelta::Lines { x: 0.0, y: -1.0 };
-        assert_eq!(pixels(&d, false), Vector::new(0.0, -LINE));
+        assert_eq!(pixels(&d, false, LINE), Vector::new(0.0, -LINE));
         if !cfg!(target_os = "macos") {
-            assert_eq!(pixels(&d, true), Vector::new(-LINE, 0.0));
+            assert_eq!(pixels(&d, true, LINE), Vector::new(-LINE, 0.0));
         }
     }
 }
