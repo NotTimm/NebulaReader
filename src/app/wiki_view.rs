@@ -2538,7 +2538,7 @@ impl App {
                     .align_y(Alignment::Center)
                     .push(widget::container(muted(w.address(), TEXT - 3.0, pal)).width(Length::Fill))
                     .push(tip(
-                        widget::button::icon(icon::from_name("user-trash-symbolic")).extra_small().on_press(Message::Wiki(WikiMsg::Unfollow(w.id()))),
+                        widget::button::icon(icon::from_name("edit-delete-symbolic")).extra_small().on_press(Message::Wiki(WikiMsg::Unfollow(w.id()))),
                         fl!("fandom-unfollow"),
                     )),
             );

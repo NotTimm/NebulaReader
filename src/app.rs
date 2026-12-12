@@ -5,7 +5,6 @@ use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 
 use cosmic::app::{Core, Task};
 use cosmic::dialog::file_chooser::{self, FileFilter};
-use cosmic::iced::widget::mouse_area;
 use cosmic::iced::{
     event,
     keyboard::{self, key::Named, Key},
@@ -1867,17 +1866,16 @@ impl Application for App {
         )
     }
 
-    fn context_drawer(&self) -> Option<cosmic::app::context_drawer::ContextDrawer<'_, Message>> {
-        if !self.core.window.show_context {
-            return None;
-        }
-        Some(match self.context_page {
-            ContextPage::Settings => cosmic::app::context_drawer::context_drawer(
+    // Also asked for while the drawer slides shut, so never "disabled":
+    // libcosmic would draw nothing in place of the page for that long.
+    fn context_drawer(&self) -> widget::ContextDrawer<'_, Message> {
+        match self.context_page {
+            ContextPage::Settings => widget::context_drawer(
                 self.build_settings_panel(),
                 Message::CloseContext,
             )
             .title(fl!("settings")),
-            ContextPage::Info => cosmic::app::context_drawer::context_drawer(
+            ContextPage::Info => widget::context_drawer(
                 if self.epub_book.is_some() {
                     self.build_epub_info_panel()
                 } else {
@@ -1886,17 +1884,17 @@ impl Application for App {
                 Message::CloseContext,
             )
             .title(fl!("details")),
-            ContextPage::Typography => cosmic::app::context_drawer::context_drawer(
+            ContextPage::Typography => widget::context_drawer(
                 self.build_typography_panel(),
                 Message::CloseContext,
             )
             .title(fl!("reading-panel")),
-            ContextPage::Properties => cosmic::app::context_drawer::context_drawer(
+            ContextPage::Properties => widget::context_drawer(
                 self.build_properties_panel(),
                 Message::CloseContext,
             )
             .title(fl!("properties")),
-        })
+        }
     }
 
     fn header_start(&self) -> Vec<Element<'_, Self::Message>> {
@@ -2271,7 +2269,7 @@ impl Application for App {
         self.core.window.show_headerbar = !self.fullscreen
             || self.app_view != AppView::Reader
             || self.fullscreen_header
-            || self.core.window.show_context;
+            || self.core.show_context();
         Task::batch([task, self.sync_window_icon(), self.jellyfin_tick()])
     }
 
@@ -2285,30 +2283,10 @@ impl Application for App {
             AppView::Wikipedia => self.view_wiki(),
         };
 
-        // While the settings or details drawer is open, a click anywhere
-        // outside it closes it (and doesn't also reach what's underneath).
-        let content: Element<'_, Message> = if self.core.window.show_context {
-            cosmic::iced::widget::stack![
-                content,
-                // The interaction makes the stack hide the cursor from the
-                // content below; on_press alone would let the click through.
-                mouse_area(
-                    widget::Space::new()
-                        .width(Length::Fill)
-                        .height(Length::Fill)
-                )
-                .on_press(Message::CloseContext)
-                .interaction(cosmic::iced::mouse::Interaction::Idle),
-            ]
-            .into()
-        } else {
-            content
-        };
-
         // The time and battery in the top-right corner while reading in full
         // screen, like an e-reader; hidden while the header bar is showing.
         let content: Element<'_, Message> = match self.status_overlay() {
-            Some(status) if !self.fullscreen_header && !self.core.window.show_context => {
+            Some(status) if !self.fullscreen_header && !self.core.show_context() => {
                 cosmic::iced::widget::stack![
                     content,
                     widget::container(status)
@@ -2959,7 +2937,7 @@ impl App {
                         .align_y(Alignment::Center)
                         .push(widget::text(name).size(12).width(Length::Fill))
                         .push(
-                            widget::button::icon(icon::from_name("user-trash-symbolic"))
+                            widget::button::icon(icon::from_name("edit-delete-symbolic"))
                                 .on_press(Message::RemoveLibraryFolder(dir.clone())),
                         ),
                 );
@@ -4186,7 +4164,7 @@ impl App {
             }
             Message::ToggleSettings => {
                 let showing_settings =
-                    self.core.window.show_context && self.context_page == ContextPage::Settings;
+                    self.core.show_context() && self.context_page == ContextPage::Settings;
                 self.context_page = ContextPage::Settings;
                 self.set_show_context(!showing_settings);
                 // Pick up theme files dropped into the folder meanwhile.
@@ -4609,7 +4587,7 @@ impl App {
             }
             Message::ToggleInfo => {
                 let showing_info =
-                    self.core.window.show_context && self.context_page == ContextPage::Info;
+                    self.core.show_context() && self.context_page == ContextPage::Info;
                 self.context_page = ContextPage::Info;
                 self.set_show_context(!showing_info);
                 if !showing_info {

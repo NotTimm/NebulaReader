@@ -33,7 +33,7 @@ chrono = { version = "0.4", default-features = false, features = ["clock"] }
 # OpenSSL on Linux (what Fedora and the Flatpak runtime expect), SChannel on
 # Windows, Security.framework on macOS. No bundled C crypto library to build.
 reqwest = { version = "0.13", default-features = false, features = ["native-tls", "charset", "http2", "system-proxy", "json", "blocking", "query"] }
-rusqlite = { version = "0.43", features = ["bundled"] }
+rusqlite = { version = "0.44", features = ["bundled"] }
 quick-xml = "0.42"
 regex = "1"
 minisign-verify = "0.3"
@@ -68,8 +68,8 @@ rust-embed = "8"
 # 9. With client_decorations(false) (system title bar: Windows, macOS,
 #    KDE) the content keeps square corners and no outline of its own,
 #    instead of rounding inside the system's frame.
-# 10. A press beside an overlaid context drawer closes it (its overlay
-#    covers the whole content, so the app never sees that click).
+# 10. (Dropped 2026-12-11: closing an overlaid context drawer with a press
+#    beside it; upstream's drawer does that now.)
 # 11. In image::Viewer, a Windows touchpad's two-finger scroll pans instead
 #    of zooming: Windows reports it as fractional Lines, like a wheel
 #    (`WheelSource`, also used by the app before zoom starts).
@@ -107,7 +107,7 @@ rust-embed = "8"
 # tools/libcosmic-drift.sh and see "The libcosmic fork" in docs/DEVELOPING.md.
 [dependencies.libcosmic]
 git = "https://github.com/NotTimm/libcosmic.git"
-rev = "d713f4c7c7472f5243e2c485ae8d15fe92cebbb8"
+rev = "e00716e1bd5672bb04ff988ec9f560d46531e668"
 default-features = false
 features = ["wgpu", "winit", "tokio", "multi-window"]
 
@@ -115,7 +115,7 @@ features = ["wgpu", "winit", "tokio", "multi-window"]
 # Windows/macOS use plain winit windows and native (rfd) file dialogs.
 # Same git/rev as above, so cargo merges these into one libcosmic.
 [target.'cfg(target_os = "linux")'.dependencies]
-libcosmic = { git = "https://github.com/NotTimm/libcosmic.git", rev = "d713f4c7c7472f5243e2c485ae8d15fe92cebbb8", default-features = false, features = ["dbus-config", "wayland", "xdg-portal"] }
+libcosmic = { git = "https://github.com/NotTimm/libcosmic.git", rev = "e00716e1bd5672bb04ff988ec9f560d46531e668", default-features = false, features = ["dbus-config", "wayland", "xdg-portal"] }
 # Settings portal (dark mode / accent colour) for the GNOME and KDE looks.
 ashpd = { version = "0.14", default-features = false, features = ["tokio", "settings"] }
 
@@ -124,7 +124,7 @@ ashpd = { version = "0.14", default-features = false, features = ["tokio", "sett
 libc = "0.2"
 
 [target.'cfg(not(target_os = "linux"))'.dependencies]
-libcosmic = { git = "https://github.com/NotTimm/libcosmic.git", rev = "d713f4c7c7472f5243e2c485ae8d15fe92cebbb8", default-features = false, features = ["rfd"] }
+libcosmic = { git = "https://github.com/NotTimm/libcosmic.git", rev = "e00716e1bd5672bb04ff988ec9f560d46531e668", default-features = false, features = ["rfd"] }
 
 [target.'cfg(windows)'.build-dependencies]
 # Embeds the icon and version info in the .exe (see build.rs).
@@ -132,11 +132,11 @@ winresource = "0.1"
 
 [target.'cfg(windows)'.dependencies]
 # Dark mode and accent colour for the Windows 11 look.
-windows-registry = "0.100"
+windows-registry = "0.101"
 # Sets the title bar / taskbar icon (see src/app/window_icon.rs) and reads
 # the battery (src/platform/status.rs) and free disk space
 # (src/platform/disk.rs).
-windows-sys = { version = "0.61", features = [
+windows-sys = { version = "0.101", features = [
     "Win32_Foundation",
     "Win32_System_LibraryLoader",
     "Win32_Storage_FileSystem",
@@ -186,7 +186,7 @@ cryoglyph.opt-level = 3
 etagere.opt-level = 3
 
 [dev-dependencies]
-minisign = "0.10.0"
+minisign = "0.11"
 # Checks the translation files parse (src/i18n.rs tests).
 fluent-syntax = "0.12"
 
@@ -196,8 +196,8 @@ fluent-syntax = "0.12"
 # tarball) refuses the same crate from two sources. Keep the rev in step
 # with the libcosmic dependency above.
 [patch."https://github.com/pop-os/libcosmic"]
-build_helpers = { git = "https://github.com/NotTimm/libcosmic.git", rev = "d713f4c7c7472f5243e2c485ae8d15fe92cebbb8" }
-cosmic-config = { git = "https://github.com/NotTimm/libcosmic.git", rev = "d713f4c7c7472f5243e2c485ae8d15fe92cebbb8" }
-cosmic-config-derive = { git = "https://github.com/NotTimm/libcosmic.git", rev = "d713f4c7c7472f5243e2c485ae8d15fe92cebbb8" }
-iced_core = { git = "https://github.com/NotTimm/libcosmic.git", rev = "d713f4c7c7472f5243e2c485ae8d15fe92cebbb8" }
-iced_futures = { git = "https://github.com/NotTimm/libcosmic.git", rev = "d713f4c7c7472f5243e2c485ae8d15fe92cebbb8" }
+build_helpers = { git = "https://github.com/NotTimm/libcosmic.git", rev = "e00716e1bd5672bb04ff988ec9f560d46531e668" }
+cosmic-config = { git = "https://github.com/NotTimm/libcosmic.git", rev = "e00716e1bd5672bb04ff988ec9f560d46531e668" }
+cosmic-config-derive = { git = "https://github.com/NotTimm/libcosmic.git", rev = "e00716e1bd5672bb04ff988ec9f560d46531e668" }
+iced_core = { git = "https://github.com/NotTimm/libcosmic.git", rev = "e00716e1bd5672bb04ff988ec9f560d46531e668" }
+iced_futures = { git = "https://github.com/NotTimm/libcosmic.git", rev = "e00716e1bd5672bb04ff988ec9f560d46531e668" }

@@ -805,7 +805,7 @@ impl App {
                 self.settings.save();
             }
             BookMsg::ToggleTypography => {
-                let showing = self.core.window.show_context && self.context_page == ContextPage::Typography;
+                let showing = self.core.show_context() && self.context_page == ContextPage::Typography;
                 self.context_page = ContextPage::Typography;
                 cosmic::ApplicationExt::set_show_context(self, !showing);
             }
