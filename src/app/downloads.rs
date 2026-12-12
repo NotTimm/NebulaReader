@@ -635,7 +635,7 @@ impl App {
     /// The Downloads page: where they're kept and how much room they take,
     /// what's downloading, and everything downloaded, by series.
     pub(super) fn view_downloads(&self) -> Element<'_, Message> {
-        let mut col = widget::Column::new().spacing(16).padding([16, 20]);
+        let mut col = widget::Column::new().spacing(16).padding(super::PAGE_PADDING);
         if let Some(err) = self.dl.error.as_deref() {
             col = col.push(super::error_banner(err));
         }
@@ -745,7 +745,7 @@ impl App {
             list = list.push(widget::Space::new().height(12)).push(button);
         }
         col = col.push(super::gestures::gestures(
-            widget::scrollable(list.padding([0, 12, 24, 0])).id(widget::Id::new("downloads-page")).height(Length::Fill),
+            widget::scrollable(list.padding(super::SCROLLED_PADDING)).id(widget::Id::new("downloads-page")).height(Length::Fill),
         ));
         widget::container(col).width(Length::Fill).height(Length::Fill).into()
     }

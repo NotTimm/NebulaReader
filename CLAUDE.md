@@ -192,10 +192,14 @@ the owner's laptop). Last updated 2026-12-11.
   lists and comic pages (`Gestures::viewer(fitted)` around
   `image::Viewer`: touchpad swipes glide on fitted or zoomed pages, the
   wheel glides only when fitted and zooms otherwise). Not on books in
-  scroll mode. Pages shaped alike share iced's scroll state, so a page
-  with a scrollable must set its own place when shown: a series opens at
-  the top (or where it was, leaving the reader: `series_offset`), the
-  library where it was left (`library_offset`). The owner declined docking the settings drawer to frost it.
+  scroll mode. iced matches widgets by place, so pages built alike shared
+  scroll state, and the new page's scrollable even took the old one's id
+  (`Tree::diff` → `set_id`), so `scroll_to` missed it: wrap such a page in
+  `gestures::separate_page`. A series opens at the top (or where it was,
+  leaving the reader: `series_offset`), the library where it was left
+  (`library_offset`). `init` turns the nav bar off: since the 2026-12
+  libcosmic an empty one takes 15 px on the left and narrows the drawer.
+  The owner declined docking the settings drawer to frost it.
   All crates updated; Flatpak runtime 26.08, Windows runner 2025. Kept on
   purpose: ubuntu-24.04 (glibc the .deb/AppImage need) and macos-15
   (Homebrew's libarchive is built for the runner's macOS).

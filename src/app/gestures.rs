@@ -129,6 +129,17 @@ impl<'a, Message> Gestures<'a, Message> {
     }
 }
 
+/// Keeps a page's widget state (scrolling, above all) apart from other
+/// pages'. iced matches widgets by their place, so two pages built alike
+/// would share it, and the new page's scrollable even takes over the old
+/// one's id, which `scroll_to` then doesn't find.
+pub fn separate_page<'a, Message: 'static>(
+    name: &'static str,
+    page: impl Into<Element<'a, Message>>,
+) -> Element<'a, Message> {
+    cosmic::widget::id_container(page.into(), cosmic::widget::Id::new(name)).into()
+}
+
 /// Copies what `from` asked of the shell, other than its messages, onto
 /// `to`.
 fn forward<Message>(to: &mut Shell<'_, Message>, from: &Shell<'_, Message>) {
@@ -481,6 +492,39 @@ mod tests {
         let v = s.release_velocity();
         assert!((v.y - 1000.0).abs() < 1.0, "{v:?}");
         assert_eq!(v.x, 0.0);
+    }
+
+    /// What iced does with the widget tree each time the app is redrawn.
+    fn redraw(tree: &mut Tree, mut page: Element<'_, ()>) {
+        let named = tree.take_all_named();
+        tree::NAMED.with(|n| *n.borrow_mut() = named);
+        tree.diff(page.as_widget_mut());
+        tree::NAMED.with(|n| n.borrow_mut().clear());
+    }
+
+    fn gesture_state(tree: &mut Tree) -> Option<&mut State<()>> {
+        if tree.tag == tree::Tag::of::<State<()>>() {
+            return Some(tree.state.downcast_mut());
+        }
+        tree.children.iter_mut().find_map(gesture_state)
+    }
+
+    #[test]
+    fn pages_built_alike_keep_their_state_apart() {
+        fn page(name: &'static str) -> Element<'static, ()> {
+            let list = cosmic::widget::scrollable(cosmic::widget::Space::new());
+            let column = cosmic::widget::Column::new().push(gestures(list));
+            // Inside the window's own containers, as in the app.
+            let page = separate_page(name, cosmic::widget::container(column));
+            separate_page("window", cosmic::widget::Column::new().push(page))
+        }
+        let mut tree = Tree::new(&page("library"));
+        redraw(&mut tree, page("library"));
+        gesture_state(&mut tree).unwrap().shift = true;
+        redraw(&mut tree, page("library"));
+        assert!(gesture_state(&mut tree).unwrap().shift, "kept on the same page");
+        redraw(&mut tree, page("series"));
+        assert!(!gesture_state(&mut tree).unwrap().shift, "carried over to another page");
     }
 
     #[test]

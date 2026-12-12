@@ -138,6 +138,12 @@ const PRELOAD_NEAR: usize = 1;
 const PRELOAD_FAR: usize = 6;
 const CACHE_RADIUS: usize = 14;
 
+/// Around a page whose content scrolls. Little on the right, so the scroll
+/// bar sits by the window's edge, with `SCROLLED_PADDING` keeping the
+/// content off it: together they match the left side.
+const PAGE_PADDING: cosmic::iced::Padding = cosmic::iced::Padding { top: 16.0, right: 4.0, bottom: 16.0, left: 20.0 };
+const SCROLLED_PADDING: cosmic::iced::Padding = cosmic::iced::Padding { top: 0.0, right: 16.0, bottom: 24.0, left: 0.0 };
+
 // ── View modes ────────────────────────────────────────────────────────────────
 
 #[derive(Clone, Debug, PartialEq)]
@@ -1660,7 +1666,10 @@ impl Application for App {
         &mut self.core
     }
 
-    fn init(core: Core, flags: Self::Flags) -> (Self, Task<Self::Message>) {
+    fn init(mut core: Core, flags: Self::Flags) -> (Self, Task<Self::Message>) {
+        // No nav bar here: shown (libcosmic's default), an empty one still
+        // takes 15 px on the left, and 288 px off the drawer's width.
+        core.nav_bar_set_toggled(false);
         let db = library::open_db().ok();
         if let Some(db) = &db {
             let removed = library::prune_missing_loose_files(db);
@@ -2276,9 +2285,7 @@ impl Application for App {
         );
         let was_library = self.app_view == AppView::Library;
         let mut task = self.handle_message(message);
-        // Back in the library, at the place it was left. (Its page and the
-        // series page look alike to iced, which would carry the other's
-        // scrolling over.)
+        // Back in the library, at the place it was left.
         if self.app_view == AppView::Library && !was_library {
             // Alongside, not after: `task` may be waiting on the network.
             task = Task::batch([task, library_view::scroll_to(library_view::library_scroll_id(), self.library_offset)]);
@@ -2307,10 +2314,10 @@ impl Application for App {
 
     fn view(&self) -> Element<'_, Self::Message> {
         let content = match self.app_view {
-            AppView::Library => self.view_library(),
-            AppView::Series => self.view_series(),
+            AppView::Library => gestures::separate_page("library", self.view_library()),
+            AppView::Series => gestures::separate_page("series", self.view_series()),
             AppView::Reader => self.view_reader(),
-            AppView::Downloads => self.view_downloads(),
+            AppView::Downloads => gestures::separate_page("downloads", self.view_downloads()),
             AppView::Catalog => self.view_catalog(),
             AppView::Wikipedia => self.view_wiki(),
         };

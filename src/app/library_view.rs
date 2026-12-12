@@ -490,7 +490,7 @@ impl App {
     }
 
     pub(super) fn view_library(&self) -> Element<'_, Message> {
-        let mut col = widget::Column::new().spacing(20).padding([16, 20]);
+        let mut col = widget::Column::new().spacing(20).padding(super::PAGE_PADDING);
 
         for banner in self.version_banners() {
             col = col.push(banner);
@@ -689,7 +689,7 @@ impl App {
         }
 
         col = col.push(super::gestures::gestures(
-            widget::scrollable(body.padding([0, 12, 24, 0]))
+            widget::scrollable(body.padding(super::SCROLLED_PADDING))
                 .id(library_scroll_id())
                 .on_scroll(|v| Message::LibraryScrolled(v.absolute_offset().y))
                 .height(Length::Fill),
@@ -819,7 +819,7 @@ impl App {
         // A single book or issue: its details, without a chapter list.
         let one_shot = issues.len() <= 1;
 
-        let mut col = widget::Column::new().spacing(16).padding([16, 20]);
+        let mut col = widget::Column::new().spacing(16).padding(super::PAGE_PADDING);
         if let Some(err) = self.error.as_deref() {
             col = col.push(error_banner(err));
         }
@@ -1060,7 +1060,7 @@ impl App {
         }
         // Glides like a browser: a touchpad swipe keeps its momentum.
         col = col.push(super::gestures::gestures(
-            widget::scrollable(page.padding([0, 12, 24, 0]))
+            widget::scrollable(page.padding(super::SCROLLED_PADDING))
                 .id(series_scroll_id())
                 .on_scroll(|v| Message::SeriesScrolled(v.absolute_offset().y))
                 .height(Length::Fill),
