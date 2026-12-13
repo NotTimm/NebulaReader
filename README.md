@@ -525,6 +525,9 @@ cache is `%LOCALAPPDATA%\NebulaReader\Cache\`. On macOS it's
 The database is migrated in place on startup, so upgrading never means
 wiping your library.
 
+Nebula has no accounts, ads or tracking. [PRIVACY.md](PRIVACY.md) lists what
+it stores, what it sends to which service, and how to turn that off.
+
 ## Building from source
 
 On Linux, with Rust and the development packages for `libarchive`,

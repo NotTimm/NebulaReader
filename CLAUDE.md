@@ -138,8 +138,13 @@ the owner's laptop). Last updated 2026-12-11.
   (header walk, index cached in `cache/jellyfin-index`), solid ones are
   fetched whole after asking above 100 MB (`jf.blocked`). Caches trimmed
   to 2 GB at startup. Convert to CBZ was removed in 0.1.15.
+- Privacy policy: `PRIVACY.md` (2026-12-13), the manifest's `PrivacyUrl`
+  (`https://github.com/NotTimm/NebulaReader/blob/master/PRIVACY.md`): never
+  move it, and update it (with its date) whenever the app stores something
+  new, contacts a new service or changes how sign-ins are kept.
 - winget: microsoft/winget-pkgs#457615 (`NotTimm.NebulaReader` 0.1.11, opened
-  2026-10-21). Two earlier PRs (#454452, #457241) had passed validation but
+  2026-10-21). A moderator asked for a privacy policy on 2026-12-13 (policy
+  1.5.1); `PrivacyUrl` was added to the en-US manifest for it. Two earlier PRs (#454452, #457241) had passed validation but
   were auto-closed as empty after the branch was pushed back to fcb0e6200
   (the commit that only deletes 0.1.1); GitHub won't reopen them. Never
   re-run that old reopen command block. Branch `NotTimm.NebulaReader-0.1.0`
