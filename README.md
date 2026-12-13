@@ -6,7 +6,8 @@
 
 <p align="center">
   <b>Comics, manga and books in one library.</b><br>
-  Made for the COSMIC desktop, at home on KDE Plasma, GNOME, Windows and macOS.
+  Made for the COSMIC desktop, at home on KDE Plasma, GNOME, Windows and macOS.<br>
+  Frosted glass on COSMIC, Mica and Acrylic on Windows 11.
 </p>
 
 <p align="center">
@@ -258,11 +259,21 @@ light/dark mode and the accent colour still come from your system unless
 you pick a colour theme below. **Buttons** makes any style round, slightly
 round or square (COSMIC takes that from COSMIC Settings).
 
-**Frosted glass:** on COSMIC with frosted windows turned on, your desktop
-shows softly through the whole app, book pages included, as in the
-pictures above. On Windows 11 (22H2 or later) the window gets Mica or
-Acrylic instead (**Settings → Appearance → Window background**). Comics
-show it around the page with theater mode off (`T`).
+#### Frosted glass, on COSMIC and Windows 11
+
+Your desktop shows softly through the whole app, book pages included, as
+in the pictures above (taken on COSMIC):
+
+- **COSMIC:** turn on frosted windows in COSMIC Settings and Nebula follows.
+- **Windows 11** (22H2 or later, with Transparency effects on): pick the
+  window's material in **Settings → Appearance → Window background**.
+  **Mica**, the default, lets your wallpaper's colours glow through, like
+  Windows' own Settings app. **Acrylic** is real frosted glass over whatever
+  is behind the window. **Solid** turns it off. A change applies the next
+  time Nebula starts.
+
+Books have their own **Frosted glass** switch in the Reading panel (`A`),
+and comics show it around the page with theater mode off (`T`).
 
 #### Themes
 
