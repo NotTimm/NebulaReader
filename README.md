@@ -294,6 +294,9 @@ see [how to translate Nebula](i18n/README.md).
 
 Every reader button also has a hover hint with its shortcut.
 
+On a series page, `Home` or the **Back to top** button jumps back up from
+a long chapter list.
+
 On Wikipedia and Fandom wikis: `↓` `↑` (held) scroll, `C` shows or hides an article's
 contents, `Ctrl C` copies the selected text and `Ctrl A` selects the
 page (`Cmd` on a Mac), `Esc` goes back, and in the picture viewer `←`

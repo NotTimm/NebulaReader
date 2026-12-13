@@ -40,11 +40,22 @@ pub(super) fn scroll_to(id: widget::Id, y: f32) -> cosmic::Task<cosmic::Action<M
     scroll_to(id, AbsoluteOffset { x: None, y: Some(y) })
 }
 
+/// Further down the series page than this, Back to top shows. Where the page
+/// is reaches the app in steps this size (`scroll_bucket`), so the button
+/// comes and goes right at it.
+const BACK_TO_TOP_AFTER: f32 = 400.0;
+
+/// Moves a page by `y` pixels, down when positive.
+pub(super) fn scroll_by(id: widget::Id, y: f32) -> cosmic::Task<cosmic::Action<Message>> {
+    use cosmic::iced::widget::scrollable::{scroll_by, AbsoluteOffset};
+    scroll_by(id, AbsoluteOffset { x: 0.0, y })
+}
+
 /// Where a page is scrolled reaches the app every 400 px and once it
 /// settles, not on every frame (see `gestures`).
 fn scroll_bucket(message: &Message) -> Option<i32> {
     match message {
-        Message::LibraryScrolled(y) | Message::SeriesScrolled(y) => Some((y / 400.0).floor() as i32),
+        Message::LibraryScrolled(y) | Message::SeriesScrolled(y) => Some((y / BACK_TO_TOP_AFTER).floor() as i32),
         _ => None,
     }
 }
@@ -1083,12 +1094,23 @@ impl App {
             page = page.push(widget::divider::horizontal::default()).push(list);
         }
         // Glides like a browser: a touchpad swipe keeps its momentum.
-        col = col.push(super::gestures::gestures(
+        // Back to top floats over it, inside the gestures so that pressing it
+        // stops a glide. Both layers are always there: the page would lose its
+        // place if it moved in the widget tree.
+        col = col.push(super::gestures::gestures(cosmic::iced::widget::stack![
             widget::scrollable(page.padding(super::SCROLLED_PADDING))
                 .id(series_scroll_id())
                 .on_scroll(|v| Message::SeriesScrolled(v.absolute_offset().y))
                 .height(Length::Fill),
-        )
+            widget::container(if self.series_offset >= BACK_TO_TOP_AFTER {
+                back_to_top()
+            } else {
+                widget::Space::new().into()
+            })
+            .center_x(Length::Fill)
+            .align_bottom(Length::Fill)
+            .padding(16),
+        ])
         .throttle(scroll_bucket));
 
         widget::container(col)
@@ -1278,12 +1300,46 @@ const JELLYFIN_ICON: &[u8] = include_bytes!("../../res/icons/ui/jellyfin.svg");
 const OPDS_ICON: &[u8] = include_bytes!("../../res/icons/ui/opds.svg");
 const WIKIPEDIA_ICON: &[u8] = include_bytes!("../../res/icons/ui/wikipedia.svg");
 const FANDOM_ICON: &[u8] = include_bytes!("../../res/icons/ui/fandom.svg");
+const TO_TOP: &[u8] = include_bytes!("../../res/icons/ui/to-top.svg");
 const CHEVRON_DOWN: &[u8] = include_bytes!("../../res/icons/ui/chevron-down.svg");
 const CHECK: &[u8] = include_bytes!("../../res/icons/ui/check.svg");
 const BOLT: &[u8] = include_bytes!("../../res/icons/ui/bolt.svg");
 const FIT_WIDTH: &[u8] = include_bytes!("../../res/icons/ui/fit-width.svg");
 const LTR_ICON: &[u8] = include_bytes!("../../res/icons/ui/ltr.svg");
 const RTL_ICON: &[u8] = include_bytes!("../../res/icons/ui/rtl.svg");
+
+/// The button floating over a long chapter list. Scrolling with the pointer
+/// on it moves the page, as anywhere else on it.
+fn back_to_top<'a>() -> Element<'a, Message> {
+    use cosmic::iced::mouse::ScrollDelta;
+    // The theme's button is see-through, and the list is right behind it.
+    let button = widget::container(
+        widget::button::standard(fl!("back-to-top"))
+            .leading_icon(ui_icon(TO_TOP))
+            .on_press(Message::SeriesToTop),
+    )
+    .style(|theme: &cosmic::Theme| {
+        let mut bg: Color = theme.cosmic().bg_color().into();
+        bg.a = 1.0;
+        widget::container::Style {
+            background: Some(Background::Color(bg)),
+            border: cosmic::iced::Border {
+                radius: theme.cosmic().corner_radii.radius_xl.into(),
+                ..Default::default()
+            },
+            ..Default::default()
+        }
+    });
+    cosmic::iced::widget::mouse_area(button)
+        .on_scroll(|delta| {
+            Message::SeriesScrollBy(match delta {
+                // `gestures` hands scrolling on in pixels. Half, because
+                // iced's mouse_area reports every scroll twice.
+                ScrollDelta::Pixels { y, .. } | ScrollDelta::Lines { y, .. } => -y / 2.0,
+            })
+        })
+        .into()
+}
 
 /// A single-colour icon of ours, drawn in the theme's text colour.
 fn ui_icon(svg: &'static [u8]) -> widget::icon::Handle {

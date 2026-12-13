@@ -202,7 +202,8 @@ the owner's laptop). Last updated 2026-12-11.
   (`Tree::diff` → `set_id`), so `scroll_to` missed it: wrap such a page in
   `gestures::separate_page`. A series opens at the top (or where it was,
   leaving the reader: `series_offset`), the library where it was left
-  (`library_offset`). `init` turns the nav bar off: since the 2026-12
+  (`library_offset`). Back to top (2026-12-13, `back_to_top`, also `Home`) floats
+  over the series page past 400 px. `init` turns the nav bar off: since the 2026-12
   libcosmic an empty one takes 15 px on the left and narrows the drawer.
   The owner declined docking the settings drawer to frost it.
   Catalog book pages and downloaded catalog books use the same labels:

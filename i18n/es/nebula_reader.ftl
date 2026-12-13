@@ -276,6 +276,7 @@ rematch = Volver a buscar
 use-folder-name = Usar el nombre de la carpeta
 read-check = ✓ Leído
 unread = Sin leer
+back-to-top = Volver arriba
 mark-unread = Marcar como no leído
 mark-read = Marcar como leído
 build-page-index = Crear el índice de páginas

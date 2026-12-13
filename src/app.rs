@@ -244,6 +244,9 @@ pub enum Message {
     /// How far down the library, and the series page, are scrolled.
     LibraryScrolled(f32),
     SeriesScrolled(f32),
+    /// Move the series page by this many pixels, or to its top.
+    SeriesScrollBy(f32),
+    SeriesToTop,
     /// Show all of the series page's description, or the start of it.
     ToggleSeriesDescription,
     /// Show or hide the series page's match controls.
@@ -2443,6 +2446,9 @@ impl App {
                 }
                 return self.update(Message::PrevPage);
             }
+            Key::Named(Named::Home) if self.app_view == AppView::Series => {
+                return self.update(Message::SeriesToTop);
+            }
             // Comics only: in a book Space turns the page (above).
             Key::Character(c)
                 if c.as_str() == " "
@@ -3961,6 +3967,14 @@ impl App {
             }
             Message::LibraryScrolled(y) => self.library_offset = y,
             Message::SeriesScrolled(y) => self.series_offset = y,
+            Message::SeriesScrollBy(y) => {
+                self.series_offset = (self.series_offset + y).max(0.0);
+                return library_view::scroll_by(library_view::series_scroll_id(), y);
+            }
+            Message::SeriesToTop => {
+                self.series_offset = 0.0;
+                return library_view::scroll_to(library_view::series_scroll_id(), 0.0);
+            }
             Message::ToggleSeriesDescription => {
                 self.series_description_open = !self.series_description_open;
             }

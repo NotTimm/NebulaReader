@@ -285,6 +285,7 @@ rematch = Re-match
 use-folder-name = Use Folder Name
 read-check = ✓ Read
 unread = Unread
+back-to-top = Back to top
 mark-unread = Mark unread
 mark-read = Mark read
 build-page-index = Build Page Index
