@@ -5,7 +5,7 @@ app ID `io.github.NotTimm.NebulaReader`, binary `nebula-reader`, repo
 `NotTimm/NebulaReader` (renamed from `nebula-reader` for Flathub's app ID
 check; old URLs redirect). It was
 Cosmic Comic up to 0.1.0-beta.4; data folders are moved over on first
-start (`src/platform/mod.rs`). winget: `NotTimm.NebulaReader` (PR #457615; #457241 and #454452 were auto-closed as empty); the old `NotTimm.CosmicComic` PR #454352 was closed unmerged.
+start (`src/platform/mod.rs`). winget: `NotTimm.NebulaReader`.
 
 ## Workflow
 
@@ -142,15 +142,11 @@ the owner's laptop). Last updated 2026-12-11.
   (`https://github.com/NotTimm/NebulaReader/blob/master/PRIVACY.md`): never
   move it, and update it (with its date) whenever the app stores something
   new, contacts a new service or changes how sign-ins are kept.
-- winget: microsoft/winget-pkgs#457615 (`NotTimm.NebulaReader` 0.1.11, opened
-  2026-10-21). A moderator asked for a privacy policy on 2026-12-13 (policy
-  1.5.1); `PrivacyUrl` was added to the en-US manifest for it. Two earlier PRs (#454452, #457241) had passed validation but
-  were auto-closed as empty after the branch was pushed back to fcb0e6200
-  (the commit that only deletes 0.1.1); GitHub won't reopen them. Never
-  re-run that old reopen command block. Branch `NotTimm.NebulaReader-0.1.0`
-  in `~/Projects/winget-pkgs` must stay at 5a8ab004b (or later). Once merged, re-run
-  the release workflow's `winget` job from the newest release to file
-  updates; until then that job fails, which is expected.
+- winget: `NotTimm.NebulaReader` is in winget since 2026-12-13
+  (microsoft/winget-pkgs#457615 merged, 0.1.11, with `PrivacyUrl`). The
+  release workflow's `winget` job files each new regular release from now
+  on; the next release is its first real run, so check that it opens a PR
+  and that the manifest still has `PrivacyUrl`.
 - Fedora/COPR: `packaging/fedora/nebula-reader.spec` (offline build from
   the release + vendor tarballs, `NEBULA_DISTRO` turns off the GitHub
   update check), CI-built cleanly. COPR project `timbo-slice/nebula-reader`
