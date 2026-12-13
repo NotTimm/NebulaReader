@@ -145,11 +145,13 @@ the owner's laptop). Last updated 2026-12-13.
 - winget: `NotTimm.NebulaReader` is in winget since 2026-12-13
   (microsoft/winget-pkgs#457615 merged, 0.1.11, with `PrivacyUrl`). The
   release workflow's `winget` job files each new regular release from now
-  on. It failed for 0.2.4 (and 0.2.3) because the `WINGET_TOKEN` secret, a
-  classic token with `public_repo`, had expired ("GitHub token is invalid";
-  the "does not exist in winget-pkgs" error after it is misleading). After
-  replacing it, re-run the failed job, check that it opens a PR and that the
-  manifest still has `PrivacyUrl`.
+  on; its first was 0.2.4 (PR #505691, `PrivacyUrl` kept, and komac added
+  an all-users installer entry, `/ALLUSERS`, untested). Before each release
+  run `gh repo sync NotTimm/winget-pkgs --source microsoft/winget-pkgs
+  --branch master`: the job can't bring the fork up to date itself when
+  upstream changed workflow files (`WINGET_TOKEN`, a classic token renewed
+  2026-12-13, has only `public_repo`). "GitHub token is invalid" in its log
+  means that token has expired.
 - Fedora/COPR: `packaging/fedora/nebula-reader.spec` (offline build from
   the release + vendor tarballs, `NEBULA_DISTRO` turns off the GitHub
   update check), CI-built cleanly. COPR project `timbo-slice/nebula-reader`
