@@ -5,16 +5,23 @@ Store screenshots referenced from the metainfo (captions are in
 
 | File | Shows |
 |------|-------|
-| `library.png` | The library on a Jellyfin server: Continue Reading and the All/Local/Jellyfin pill (default shot) |
+| `library.png` | The library: Continue Reading and a Jellyfin library (default shot) |
 | `series.png` | A series matched on AniList: years, creators, genres, description, chapters |
 | `book.png` | The EPUB reader in two-page layout at a chapter opening |
 | `book-settings.png` | The book's Reading panel (typeface, size, layout, theme) |
-| `reader.png` | The comic reader in theater mode, streaming from Jellyfin |
+| `reader.png` | The comic reader on a two-page spread, streaming from Jellyfin |
+| `catalog.png` | A book's page in an OPDS catalog (Project Gutenberg); README only |
+| `wikipedia.png` | Wikipedia's main page; README only, with its credits |
 | `reader-zoom.png` | The comic reader zoomed into a page |
 | `settings.png` | The Settings drawer, cropped to the drawer |
 
-All but `settings.png` are 1020–1024 × 664 window captures on COSMIC, dark
-theme, taken for 0.1.3. `capture.sh` still names its four shots `library`,
+`library`, `series`, `book`, `reader`, `catalog` and `wikipedia` were taken
+for 0.2.4 with COSMIC's frosted windows on: a **region** capture around the
+window (a Window capture leaves the blur out), cropped to the window's edge
+(1082 × 813) with the corners cut out round. The store listing still uses
+the 0.1.3 pictures, through their tag. The others are from 0.1.3 too.
+
+`capture.sh` still names its four shots `library`,
 `series`, `reader` and `book`; save extra ones by hand and add them to the
 metainfo and `docs/listing.md`.
 

@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <img src="res/screenshots/library.png" width="820" alt="The library showing a Jellyfin server: a Continue Reading shelf and a manga library, with the All, Local and Jellyfin switch at the top left">
+  <img src="res/screenshots/library.png" width="820" alt="The library in a frosted glass window on COSMIC: a Continue Reading shelf of comics, manga and books, and a comics library from a Jellyfin server">
 </p>
 
 Point Nebula at the folders your collection already lives in, sign in
@@ -114,13 +114,13 @@ Coming soon: `winget install NotTimm.NebulaReader`, Homebrew Cask, and Flathub
   back when it's plugged in again.
 
 <p align="center">
-  <img src="res/screenshots/series.png" width="820" alt="The Chainsaw Man series page: cover, years, creators, AniList genres and description, and a chapter list with read chapters">
+  <img src="res/screenshots/series.png" width="820" alt="The Fire Punch series page: cover, years, creator, AniList genres and description, and the chapter list with download and mark-read buttons">
 </p>
 
 ### 📖 Books that read like a book
 
 <p align="center">
-  <img src="res/screenshots/book.png" width="820" alt="Midnight in Chernobyl open on its first chapter as two facing pages">
+  <img src="res/screenshots/book.png" width="820" alt="Midnight in Chernobyl open on its first chapter as two facing pages of frosted glass, with the time left in the chapter below">
 </p>
 
 - EPUBs turn pages like an e-reader: **one page, or two side by side**
@@ -148,7 +148,7 @@ Coming soon: `winget install NotTimm.NebulaReader`, Homebrew Cask, and Flathub
 ### 🖼️ Comics and manga, your way
 
 <p align="center">
-  <img src="res/screenshots/reader.png" width="820" alt="Look Back open in theater mode, streamed from a Jellyfin server, with the server name and its online dot in the title bar">
+  <img src="res/screenshots/reader.png" width="820" alt="A two-page spread of an Avengers comic, streamed from a Jellyfin server, with the server name and its online dot in the title bar">
 </p>
 
 - CBZ, CBR, CB7, CBT and folders of images, with embedded `ComicInfo.xml`.
@@ -199,6 +199,10 @@ when the server can't be reached. [How it works](#jellyfin)
 
 ### 📡 OPDS catalogs
 
+<p align="center">
+  <img src="res/screenshots/catalog.png" width="820" alt="Dracula in Project Gutenberg's catalog: cover, author, two editions to download, a description and the book's details">
+</p>
+
 Add an OPDS catalog two ways:
 
 - **As a library**, for a server of your own (Komga, Kavita, calibre-web,
@@ -216,6 +220,11 @@ with Kavita or others: please
 it goes with yours. [How it works](#opds-catalogs)
 
 ### 🌐 Optional extras: Wikipedia & Fandom wikis
+
+<p align="center">
+  <img src="res/screenshots/wikipedia.png" width="820" alt="Wikipedia's main page in Nebula: today's featured article and the news, with a search box and a language menu"><br>
+  <sub>Text from <a href="https://en.wikipedia.org/wiki/Main_Page">Wikipedia</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. <a href="https://commons.wikimedia.org/wiki/File:Javokhir_Sindarov_at_the_Naroditsky_Memorial_Rapid_and_Blitz_2026.jpg">Photo</a> by ChessKelly, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</sub>
+</p>
 
 Turn them on in **Settings → Library menu** to read **Wikipedia** (30
 languages, live daily main page) and any **Fandom** / MediaWiki wikis you
@@ -248,6 +257,12 @@ and the title bar (the title bar changes the next time Nebula starts);
 light/dark mode and the accent colour still come from your system unless
 you pick a colour theme below. **Buttons** makes any style round, slightly
 round or square (COSMIC takes that from COSMIC Settings).
+
+**Frosted glass:** on COSMIC with frosted windows turned on, your desktop
+shows softly through the whole app, book pages included, as in the
+pictures above. On Windows 11 (22H2 or later) the window gets Mica or
+Acrylic instead (**Settings → Appearance → Window background**). Comics
+show it around the page with theater mode off (`T`).
 
 #### Themes
 
