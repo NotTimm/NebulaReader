@@ -18,8 +18,8 @@ Store screenshots referenced from the metainfo (captions are in
 `library`, `series`, `book`, `reader`, `catalog` and `wikipedia` were taken
 for 0.2.4 with COSMIC's frosted windows on: a **region** capture around the
 window (a Window capture leaves the blur out), cropped to the window's edge
-(1082 × 813) with the corners cut out round. The store listing still uses
-the 0.1.3 pictures, through their tag. The others are from 0.1.3 too.
+(1082 × 813) with the corners cut out round. The store listing links to
+them through the v0.2.4 tag. The others are from 0.1.3.
 
 `capture.sh` still names its four shots `library`,
 `series`, `reader` and `book`; save extra ones by hand and add them to the

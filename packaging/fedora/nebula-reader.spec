@@ -17,7 +17,7 @@
 %global rustflags_codegen_units 16
 
 Name:           nebula-reader
-Version:        0.2.3
+Version:        0.2.4
 # The release tag and file names use the upstream form (0.2.0-beta.1).
 %global upstream_version %(echo %{version} | tr "~" "-")
 Release:        1%{?dist}
@@ -130,6 +130,13 @@ export ZSTD_SYS_USE_PKG_CONFIG=1
 %{_datadir}/icons/hicolor/*/apps/%{app_id}.png
 
 %changelog
+* Sun Dec 13 2026 Tim Singel <gamer.tdogtim@gmail.com> - 0.2.4-1
+- Series page: one scrolling page, Back to top button, cleaner details
+- Momentum scrolling in lists and on comic pages
+- Two-page spreads joined at the spine, zooming and panning as one
+- Labelled details for catalog books
+- Privacy policy; libcosmic and all dependencies updated
+
 * Thu Nov 19 2026 Tim Singel <gamer.tdogtim@gmail.com> - 0.2.3-1
 - Right-to-left (manga) reading mode (R), remembered per series
 - Dual-page cover-page solo toggle and chapter-aware spread alignment
