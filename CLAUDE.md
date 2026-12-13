@@ -109,7 +109,7 @@ decides whether and how to submit. Research and debugging help is fine.
 ## Where things stand
 
 Keep this short and current; it is the handoff between sessions (cloud or
-the owner's laptop). Last updated 2026-12-11.
+the owner's laptop). Last updated 2026-12-13.
 
 - Released: 0.1.7 (2026-10-19): in-app updates (`src/updater.rs`) for the
   Windows installer, Windows zip and Mac app, and minisign signatures on
@@ -145,8 +145,11 @@ the owner's laptop). Last updated 2026-12-11.
 - winget: `NotTimm.NebulaReader` is in winget since 2026-12-13
   (microsoft/winget-pkgs#457615 merged, 0.1.11, with `PrivacyUrl`). The
   release workflow's `winget` job files each new regular release from now
-  on; the next release is its first real run, so check that it opens a PR
-  and that the manifest still has `PrivacyUrl`.
+  on. It failed for 0.2.4 (and 0.2.3) because the `WINGET_TOKEN` secret, a
+  classic token with `public_repo`, had expired ("GitHub token is invalid";
+  the "does not exist in winget-pkgs" error after it is misleading). After
+  replacing it, re-run the failed job, check that it opens a PR and that the
+  manifest still has `PrivacyUrl`.
 - Fedora/COPR: `packaging/fedora/nebula-reader.spec` (offline build from
   the release + vendor tarballs, `NEBULA_DISTRO` turns off the GitHub
   update check), CI-built cleanly. COPR project `timbo-slice/nebula-reader`
@@ -180,12 +183,11 @@ the owner's laptop). Last updated 2026-12-11.
   books) or its header button; `App::fit_width`, never saved. The viewer
   eases in/out (160 ms), the wheel scrolls instead of zooming, new pages
   start at the top. Seen working in Xvfb; untried on real machines.
-- Unreleased since 0.2.3 (2026-12-11): the series page is one scrolling
+- Released 0.2.4 (2026-12-13; COPR build 11484068 succeeded): the series page is one scrolling
   page (cover, details, then chapters) wrapped in `gestures` for touchpad
   momentum; semibold labels (`labelled`), More/Less (`excerpt`),
   `split_notes` (AniList's "(Source: …)"), `comicvine::tidy_summary`, and
-  the match controls behind "Wrong match?". Not yet seen in the running
-  app. `context_drawer()` must always return the drawer: libcosmic asks
+  the match controls behind "Wrong match?". `context_drawer()` must always return the drawer: libcosmic asks
   for it while it slides shut and draws nothing for a disabled one. The
   drawer over the page is opaque on purpose (upstream too): the compositor
   blurs only what's behind the window, not our own page under the drawer.
