@@ -272,6 +272,10 @@ in the pictures above (taken on COSMIC):
   is behind the window. **Solid** turns it off. A change applies the next
   time Nebula starts.
 
+<p align="center">
+  <img src="res/screenshots/windows.png" width="820" alt="The library on Windows 11: Continue Reading and a local library of comics, with the desktop's colours glowing softly through the window">
+</p>
+
 Books have their own **Frosted glass** switch in the Reading panel (`A`),
 and comics show it around the page with theater mode off (`T`).
 
