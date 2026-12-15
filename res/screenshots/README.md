@@ -14,13 +14,14 @@ Store screenshots referenced from the metainfo (captions are in
 | `wikipedia.png` | Wikipedia's main page; README only, with its credits |
 | `reader-zoom.png` | The comic reader zoomed into a page |
 | `settings.png` | The Settings drawer, cropped to the drawer |
-| `windows.png` | The library on Windows 11 with its see-through backdrop; README only |
+| `windows.png` | Wikipedia's main page on Windows 11 with its see-through backdrop; README only, with its credits |
 
 `library`, `series`, `book`, `reader`, `catalog` and `wikipedia` were taken
 for 0.2.4 with COSMIC's frosted windows on: a **region** capture around the
 window (a Window capture leaves the blur out), cropped to the window's edge
 (1082 × 813) with the corners cut out round. The store listing links to
-them through the v0.2.4 tag. `windows.png` was taken by the owner on Windows 11 (0.2.4), cropped to
+them through the v0.2.4 tag. `windows.png` was taken by the owner on Windows 11 (0.2.4, Wikipedia's
+main page), cropped to
 the window's edge (1282 × 999) with Windows 11's 8 px corners cut out
 round. The others are from 0.1.3.
 

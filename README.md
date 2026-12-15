@@ -273,7 +273,8 @@ in the pictures above (taken on COSMIC):
   time Nebula starts.
 
 <p align="center">
-  <img src="res/screenshots/windows.png" width="820" alt="The library on Windows 11: Continue Reading and a local library of comics, with the desktop's colours glowing softly through the window">
+  <img src="res/screenshots/windows.png" width="820" alt="Wikipedia's main page in Nebula on Windows 11, the desktop's colours glowing softly through the window around the featured article and the news"><br>
+  <sub>Text from <a href="https://en.wikipedia.org/wiki/Main_Page">Wikipedia</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Photos from the articles <a href="https://en.wikipedia.org/wiki/Brian_Eaton">Brian Eaton</a> and <a href="https://en.wikipedia.org/wiki/Raoni_Metuktire">Raoni Metuktire</a>, under the licences given there.</sub>
 </p>
 
 Books have their own **Frosted glass** switch in the Reading panel (`A`),
