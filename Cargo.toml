@@ -34,7 +34,7 @@ chrono = { version = "0.4", default-features = false, features = ["clock"] }
 # Windows, Security.framework on macOS. No bundled C crypto library to build.
 reqwest = { version = "0.13", default-features = false, features = ["native-tls", "charset", "http2", "system-proxy", "json", "blocking", "query"] }
 rusqlite = { version = "0.44", features = ["bundled"] }
-quick-xml = "0.42"
+quick-xml = "0.43"
 regex = "1"
 minisign-verify = "0.3"
 # Interface translations (src/i18n.rs, i18n/): Fluent, as libcosmic and the
